@@ -33,7 +33,9 @@ function loadKubejs() {
     .then(function(response) { return response.json(); })
     .then(function(data) {
       if (data.exists) {
-        tab.style.display = 'inline-block';
+        // inline-flex, como el resto de pestañas (.mgmt-tab): con inline-block
+        // se perdía el hueco entre el icono y el texto.
+        tab.style.display = 'inline-flex';
         kubejsFiles = data.groups;
         filteredKjsKeys = sortedKeys(kubejsFiles, null);
         renderTree('kjs');

@@ -6,6 +6,9 @@ documentación de la API. Cada commit sube la versión (2.A.B, cada cifra de 0
 a 9: después de 2.0.9 va 2.1.0) y se etiqueta con `git tag v<versión>`.
 
 Historial resumido:
+- 3.3.1 (2026-11-30): la pestaña KubeJS (la que sale en los modpacks que
+  lo traen) tenía el icono pegado al texto; ahora tiene el mismo hueco que
+  las demás pestañas.
 - 3.3.0 (2026-11-30): repaso visual de todo el panel. En Copias, «Completa»
   ya no baja sangrada bajo «Antes de actualizar el modpack» (cabe al lado) y
   en el móvil los botones ya no se salen por la izquierda. Alineados también
@@ -250,4 +253,4 @@ Historial resumido:
   otros usuarios.
 - 1.x: todo lo anterior (sin numerar).
 """
-APP_VERSION = "3.3.0"
+APP_VERSION = "3.3.1"
