@@ -43,12 +43,15 @@ document.getElementById('lang-grid').addEventListener('click', function(event) {
   }
 });
 
+// Selector del login: el idioma actual elegido, cada uno con su propio nombre.
 (function() {
-  var other = I18N_LANGS.filter(function(lang) { return lang.id !== currentLang(); })[0];
-  var button = document.getElementById('login-lang');
-  document.getElementById('login-lang-name').textContent = other.name;
-  button.setAttribute('lang', other.id);
-  button.addEventListener('click', function() { setLanguage(other.id); });
+  var select = document.getElementById('login-lang');
+  var current = currentLang();
+  select.innerHTML = I18N_LANGS.map(function(lang) {
+    return '<option value="' + lang.id + '" lang="' + lang.id + '"' + (lang.id === current ? ' selected' : '') + '>'
+      + escHtml(lang.name) + '</option>';
+  }).join('');
+  select.addEventListener('change', function() { setLanguage(select.value); });
 })();
 
 // -- Temas ---------------------------------------------------------------------

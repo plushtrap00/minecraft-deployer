@@ -6,6 +6,9 @@ documentación de la API. Cada commit sube la versión (2.A.B, cada cifra de 0
 a 9: después de 2.0.9 va 2.1.0) y se etiqueta con `git tag v<versión>`.
 
 Historial resumido:
+- 3.2.9 (2026-11-30): el selector de idioma de la pantalla de entrada ahora
+  muestra el idioma que tienes puesto, como un desplegable, en vez del otro
+  idioma (que parecía el actual y confundía).
 - 3.2.8 (2026-11-25): parar el servidor con «stop» desde la consola o desde
   el juego ya no puede dejarlo colgado para siempre a medio cerrar («Waited N
   seconds attempting force stop!»): el panel deja de pedirle métricas en cuanto
@@ -238,4 +241,4 @@ Historial resumido:
   otros usuarios.
 - 1.x: todo lo anterior (sin numerar).
 """
-APP_VERSION = "3.2.8"
+APP_VERSION = "3.2.9"

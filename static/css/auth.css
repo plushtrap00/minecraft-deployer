@@ -55,28 +55,35 @@
   line-height: 1;
 }
 
-/* Cambio de idioma en el login: discreto, abajo a la derecha de la tarjeta. */
+/* Cambio de idioma en el login: discreto, abajo a la derecha de la tarjeta.
+   Un desplegable sin caja que enseña el idioma actual. */
 .login-lang {
   align-self: flex-end;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   margin: -4px -8px -10px 0;
-  padding: 6px 8px;
-  background: none;
-  border: none;
   color: var(--muted);
-  font-size: var(--fs-xs);
 }
 
-.login-lang:hover {
-  background: none;
+.login-lang:hover,
+.login-lang:focus-within {
   color: var(--text);
 }
 
 .login-lang .icon {
   width: 14px;
   height: 14px;
+}
+
+.login-lang select:not([multiple]):not([size]) {
+  --chev: currentColor;
+  padding: 6px 34px 6px 2px;
+  background-color: transparent;
+  border: none;
+  box-shadow: none;
+  color: inherit;
+  font-size: var(--fs-xs);
 }
 
 .login-subtitle {
