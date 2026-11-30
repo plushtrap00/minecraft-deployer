@@ -1,5 +1,5 @@
 {
-  "//": "Frases del panel en inglés. Clave: la frase en español tal cual aparece (los saltos de línea y espacios de más dan igual). Las que llevan etiquetas se escriben con ellas. Ver services/i18n.py.",
+  "//": "Frases del panel en inglés. Clave: la frase en español tal cual aparece (los saltos de línea y espacios de más dan igual). Las que llevan etiquetas se escriben con ellas. Ver services/app/i18n.py.",
 
   "// navegación": "",
   "Server Deployer": "Server Deployer",

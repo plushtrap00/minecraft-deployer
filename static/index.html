@@ -5,33 +5,33 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Server Deployer for Minecraft</title>
 <link rel="icon" type="image/x-icon" href="/icon/favicon.ico">
-<script src="/static/js/theme_boot.js"></script>
-<link rel="stylesheet" href="/static/css/base.css">
-<link rel="stylesheet" href="/static/css/themes.css">
-<link rel="stylesheet" href="/static/css/nav.css">
-<link rel="stylesheet" href="/static/css/auth.css">
-<link rel="stylesheet" href="/static/css/deploy.css">
-<link rel="stylesheet" href="/static/css/manage.css">
-<link rel="stylesheet" href="/static/css/worlds.css">
-<link rel="stylesheet" href="/static/css/logs.css">
-<link rel="stylesheet" href="/static/css/mods.css">
-<link rel="stylesheet" href="/static/css/players.css">
-<link rel="stylesheet" href="/static/css/server.css">
-<link rel="stylesheet" href="/static/css/users.css">
-<link rel="stylesheet" href="/static/css/sysmon.css">
-<link rel="stylesheet" href="/static/css/scene.css">
-<link rel="stylesheet" href="/static/css/automation.css">
-<link rel="stylesheet" href="/static/css/backups.css">
-<link rel="stylesheet" href="/static/css/notify.css">
-<link rel="stylesheet" href="/static/css/performance.css">
-<link rel="stylesheet" href="/static/css/search.css">
-<link rel="stylesheet" href="/static/css/responsive.css">
-<link rel="stylesheet" href="/static/css/utilities.css">
+<script src="/static/js/app/theme_boot.js"></script>
+<link rel="stylesheet" href="/static/css/app/base.css">
+<link rel="stylesheet" href="/static/css/app/themes.css">
+<link rel="stylesheet" href="/static/css/app/nav.css">
+<link rel="stylesheet" href="/static/css/accounts/auth.css">
+<link rel="stylesheet" href="/static/css/modpacks/deploy.css">
+<link rel="stylesheet" href="/static/css/modpacks/manage.css">
+<link rel="stylesheet" href="/static/css/worlds/worlds.css">
+<link rel="stylesheet" href="/static/css/modpacks/logs.css">
+<link rel="stylesheet" href="/static/css/mods/mods.css">
+<link rel="stylesheet" href="/static/css/players/players.css">
+<link rel="stylesheet" href="/static/css/server/server.css">
+<link rel="stylesheet" href="/static/css/accounts/users.css">
+<link rel="stylesheet" href="/static/css/app/sysmon.css">
+<link rel="stylesheet" href="/static/css/app/scene.css">
+<link rel="stylesheet" href="/static/css/server/automation.css">
+<link rel="stylesheet" href="/static/css/worlds/backups.css">
+<link rel="stylesheet" href="/static/css/app/notify.css">
+<link rel="stylesheet" href="/static/css/server/performance.css">
+<link rel="stylesheet" href="/static/css/modpacks/search.css">
+<link rel="stylesheet" href="/static/css/app/responsive.css">
+<link rel="stylesheet" href="/static/css/app/utilities.css">
 </head>
 <body>
-<!-- include: partials/icons.html -->
-<!-- include: partials/login.html -->
-<!-- include: partials/nav.html -->
+<!-- include: partials/layout/icons.html -->
+<!-- include: partials/layout/login.html -->
+<!-- include: partials/layout/nav.html -->
 <!-- include: partials/pages/server.html -->
 <!-- include: partials/pages/players.html -->
 <!-- include: partials/pages/manage.html -->
@@ -49,54 +49,54 @@
 <!-- include: partials/modals/pack_update.html -->
 <!-- include: partials/modals/client_pack.html -->
 <!-- include: partials/modals/pregen.html -->
-<!-- include: partials/overlays.html -->
-<script src="/static/js/i18n.js"></script>
-<script src="/static/js/utils.js"></script>
-<script src="/static/js/appearance.js"></script>
-<script src="/static/js/sounds.js"></script>
-<script src="/static/js/pixel_art.js"></script>
-<script src="/static/js/achievements.js"></script>
-<script src="/static/js/achievement_icons.js"></script>
-<script src="/static/js/auth.js"></script>
-<script src="/static/js/deploy.js"></script>
-<script src="/static/js/manage.js"></script>
-<script src="/static/js/server_props.js"></script>
-<script src="/static/js/jvm_ram.js"></script>
-<script src="/static/js/file_tree.js"></script>
-<script src="/static/js/file_editor.js"></script>
-<script src="/static/js/kubejs.js"></script>
-<script src="/static/js/worlds.js"></script>
-<script src="/static/js/logs.js"></script>
-<script src="/static/js/mods.js"></script>
-<script src="/static/js/mod_updates.js"></script>
-<script src="/static/js/pack_update.js"></script>
-<script src="/static/js/client_pack.js"></script>
-<script src="/static/js/pregen.js"></script>
-<script src="/static/js/mod_upload.js"></script>
-<script src="/static/js/mod_cleanup.js"></script>
-<script src="/static/js/mod_search.js"></script>
-<script src="/static/js/modloader.js"></script>
-<script src="/static/js/create_server.js"></script>
-<script src="/static/js/modpack_install.js"></script>
-<script src="/static/js/pack_mods.js"></script>
-<script src="/static/js/players.js"></script>
-<script src="/static/js/play_activity.js"></script>
-<script src="/static/js/server.js"></script>
-<script src="/static/js/console.js"></script>
-<script src="/static/js/metrics.js"></script>
-<script src="/static/js/history_charts.js"></script>
-<script src="/static/js/player_stats.js"></script>
-<script src="/static/js/backups.js"></script>
-<script src="/static/js/automation.js"></script>
-<script src="/static/js/notifications.js"></script>
-<script src="/static/js/users.js"></script>
-<script src="/static/js/activity.js"></script>
-<script src="/static/js/password.js"></script>
-<script src="/static/js/two_factor.js"></script>
-<script src="/static/js/config_admin.js"></script>
-<script src="/static/js/sysmon.js"></script>
-<script src="/static/js/steps.js"></script>
-<script src="/static/js/main.js"></script>
+<!-- include: partials/layout/overlays.html -->
+<script src="/static/js/app/i18n.js"></script>
+<script src="/static/js/app/utils.js"></script>
+<script src="/static/js/app/appearance.js"></script>
+<script src="/static/js/app/sounds.js"></script>
+<script src="/static/js/app/pixel_art.js"></script>
+<script src="/static/js/app/achievements.js"></script>
+<script src="/static/js/app/achievement_icons.js"></script>
+<script src="/static/js/accounts/auth.js"></script>
+<script src="/static/js/modpacks/deploy.js"></script>
+<script src="/static/js/modpacks/manage.js"></script>
+<script src="/static/js/modpacks/server_props.js"></script>
+<script src="/static/js/modpacks/jvm_ram.js"></script>
+<script src="/static/js/modpacks/file_tree.js"></script>
+<script src="/static/js/modpacks/file_editor.js"></script>
+<script src="/static/js/modpacks/kubejs.js"></script>
+<script src="/static/js/worlds/worlds.js"></script>
+<script src="/static/js/modpacks/logs.js"></script>
+<script src="/static/js/mods/mods.js"></script>
+<script src="/static/js/mods/mod_updates.js"></script>
+<script src="/static/js/modpacks/pack_update.js"></script>
+<script src="/static/js/modpacks/client_pack.js"></script>
+<script src="/static/js/server/pregen.js"></script>
+<script src="/static/js/mods/mod_upload.js"></script>
+<script src="/static/js/mods/mod_cleanup.js"></script>
+<script src="/static/js/mods/mod_search.js"></script>
+<script src="/static/js/modpacks/modloader.js"></script>
+<script src="/static/js/modpacks/create_server.js"></script>
+<script src="/static/js/modpacks/modpack_install.js"></script>
+<script src="/static/js/modpacks/pack_mods.js"></script>
+<script src="/static/js/players/players.js"></script>
+<script src="/static/js/players/play_activity.js"></script>
+<script src="/static/js/server/server.js"></script>
+<script src="/static/js/server/console.js"></script>
+<script src="/static/js/server/metrics.js"></script>
+<script src="/static/js/server/history_charts.js"></script>
+<script src="/static/js/players/player_stats.js"></script>
+<script src="/static/js/worlds/backups.js"></script>
+<script src="/static/js/server/automation.js"></script>
+<script src="/static/js/app/notifications.js"></script>
+<script src="/static/js/accounts/users.js"></script>
+<script src="/static/js/app/activity.js"></script>
+<script src="/static/js/accounts/password.js"></script>
+<script src="/static/js/accounts/two_factor.js"></script>
+<script src="/static/js/app/config_admin.js"></script>
+<script src="/static/js/app/sysmon.js"></script>
+<script src="/static/js/modpacks/steps.js"></script>
+<script src="/static/js/app/main.js"></script>
 
 
 </body>

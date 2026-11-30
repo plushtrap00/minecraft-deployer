@@ -21,8 +21,8 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.middleware.gzip import GZipMiddleware
 
-from services import i18n
-from services.i18n_middleware import MessageTranslationMiddleware
+from services.app import i18n
+from services.app.i18n_middleware import MessageTranslationMiddleware
 from dotenv import load_dotenv
 
 _ENV_PATH = Path(__file__).parent / ".env"
@@ -31,35 +31,37 @@ if not _ENV_PATH.exists():
     print("   Ejecuta: python3 set_password.py")
 load_dotenv(_ENV_PATH, override=True)
 
-from routes.system import router as system_router
-from routes.modpacks import router as modpacks_router, upload_router
-from routes.mod_files import router as mod_files_router
-from routes.mods import router as mods_router
-from routes.worlds import router as worlds_router
-from routes.logs import router as logs_router
-from routes.firewall import router as firewall_router
-from routes.modloader import router as modloader_router
-from routes.create_server import router as create_server_router
-from routes.modpack_install import router as modpack_install_router
-from routes.mod_search import router as mod_search_router
-from routes.mod_updates import router as mod_updates_router
-from routes.client_pack import router as client_pack_router
-from routes.pregen import router as pregen_router
-from routes.modpack_update import router as modpack_update_router
-from routes.activity import router as activity_router
-from routes.players import router as players_router
-from routes.server import router as server_router
-from routes.auth import router as auth_router, verify_token, token_from_request
-from routes.users import router as users_router
-from routes.config_admin import router as config_admin_router
-from routes.automation import router as automation_router
-from routes.backups import router as backups_router
-from services.lifecycle import shutdown_event
-from services.process import notify_app_shutdown
-from services import activity, auto_update, permissions, scheduler
-from services.startup_cleanup import run_startup_cleanup
-from services.secure_files import harden_secret_files
-from services.uploads import max_upload_bytes
+from routes.app.system import router as system_router
+from routes.modpacks.modpacks import router as modpacks_router, upload_router
+from routes.modpacks.mod_files import router as mod_files_router
+from routes.mods.mods import router as mods_router
+from routes.worlds.worlds import router as worlds_router
+from routes.modpacks.logs import router as logs_router
+from routes.server.firewall import router as firewall_router
+from routes.modpacks.modloader import router as modloader_router
+from routes.modpacks.create_server import router as create_server_router
+from routes.modpacks.modpack_install import router as modpack_install_router
+from routes.mods.mod_search import router as mod_search_router
+from routes.mods.mod_updates import router as mod_updates_router
+from routes.modpacks.client_pack import router as client_pack_router
+from routes.server.pregen import router as pregen_router
+from routes.modpacks.modpack_update import router as modpack_update_router
+from routes.app.activity import router as activity_router
+from routes.players.players import router as players_router
+from routes.server.server import router as server_router
+from routes.accounts.auth import router as auth_router, verify_token, token_from_request
+from routes.accounts.users import router as users_router
+from routes.app.config_admin import router as config_admin_router
+from routes.server.automation import router as automation_router
+from routes.worlds.backups import router as backups_router
+from services.app.lifecycle import shutdown_event
+from services.server.process import notify_app_shutdown
+from services.app import activity, auto_update
+from services.accounts import permissions
+from services.server import scheduler
+from services.app.startup_cleanup import run_startup_cleanup
+from services.app.secure_files import harden_secret_files
+from services.app.uploads import max_upload_bytes
 from app_constants import MAX_UPLOAD_MB
 from version import APP_VERSION
 
@@ -74,7 +76,7 @@ PUBLIC_PATHS = {"/", "/api/auth/login", "/api/auth/login/2fa", "/api/auth/logout
 # script-src 'self': solo se ejecuta JavaScript servido desde /static. Si algún
 # día se cuela HTML ajeno sin escapar (nombre de un mod, línea de chat...),
 # un <script> o un onerror= metido ahí no llega a ejecutarse. Por eso no hay
-# scripts ni manejadores on*= en línea en el HTML (ver static/js/theme_boot.js).
+# scripts ni manejadores on*= en línea en el HTML (ver static/js/app/theme_boot.js).
 SECURITY_HEADERS = {
     "X-Frame-Options": "DENY",
     "Content-Security-Policy": "frame-ancestors 'none'; script-src 'self'; object-src 'none'; base-uri 'self'",
@@ -92,7 +94,7 @@ class AuthMiddleware(BaseHTTPMiddleware):
             response.headers.setdefault("Content-Security-Policy", "frame-ancestors 'none'")
         for name, value in SECURITY_HEADERS.items():
             response.headers.setdefault(name, value)
-        # index.html pide el CSS/JS con ?v=<arranque> (routes/system.py), que
+        # index.html pide el CSS/JS con ?v=<arranque> (routes/app/system.py), que
         # cambia en cada reinicio o actualización: con esa versión el
         # navegador puede guardarlos sin volver a preguntar, y una versión
         # nueva se pide sola porque la URL ya es otra.

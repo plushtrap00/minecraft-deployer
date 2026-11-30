@@ -1,6 +1,7 @@
 {
-  "//": "Historial de versiones en inglés: una entrada por cada «- X.Y.Z (fecha): texto» del docstring de version.py, que es el original en español. Otro idioma = otro archivo <idioma>.json en esta carpeta. Ver services/auto_update.py.",
+  "//": "Historial de versiones en inglés: una entrada por cada «- X.Y.Z (fecha): texto» del docstring de version.py, que es el original en español. Otro idioma = otro archivo <idioma>.json en esta carpeta. Ver services/app/auto_update.py.",
 
+  "3.3.2": "Under the hood: the code is now organised in folders by area (accounts, server, modpacks, mods, worlds, players and the panel itself), no changes for you.",
   "3.3.1": "The KubeJS tab (shown for modpacks that include it) had its icon stuck to the text; it now has the same spacing as the other tabs.",
   "3.3.0": "Visual pass over the whole panel. In Backups, «Full» no longer drops to an indented second line under «Before updating the modpack» (it fits beside it), and on mobile the buttons no longer spill off the left edge. Also aligned: the Mods search box with its drop-downs, the Logs filter, «Download» in the world list, the KubeJS bar on mobile, the hints in the Users form and the RAM row in the System panel. Decimals use each language's separator and the world type is shown without the backslash («minecraft:normal»). Download buttons have the same border and font weight as the rest.",
   "3.2.9": "The language picker on the sign-in screen now shows the language you have set, as a drop-down, instead of the other language (which looked like the current one and was confusing).",

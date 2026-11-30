@@ -35,7 +35,7 @@ CONFIG_EXTENSIONS = {".toml", ".cfg", ".json", ".yaml", ".yml", ".properties"}
 # Auto-actualización: si está habilitada, la app comprueba cada AUTO_UPDATE_
 # INTERVAL_SECONDS si origin/main tiene commits nuevos y, si no hay ningún
 # servidor de Minecraft corriendo ni ninguna subida/instalación en curso,
-# hace git pull y se reinicia sola (ver services/auto_update.py). Apagado por
+# hace git pull y se reinicia sola (ver services/app/auto_update.py). Apagado por
 # defecto: actualizar y reiniciar la app sola es un cambio de comportamiento
 # grande como para activarlo sin que el usuario lo pida explícitamente.
 AUTO_UPDATE_ENABLED = os.environ.get("AUTO_UPDATE_ENABLED", "false").strip().lower() in ("1", "true", "yes", "si", "sí")

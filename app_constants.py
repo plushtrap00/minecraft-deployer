@@ -5,7 +5,7 @@ Igual que config.py, este módulo lee un archivo local en gitignore:
 .APP_CONSTANTS (JSON) en la raíz del repo. A diferencia de .env, no tiene
 nada sensible (son solo números de ajuste: timeouts, límites, tamaños de
 caché) — pero SÍ se modifica en cada instalación desde el panel de
-administración (routes/config_admin.py), así que no puede versionarse en
+administración (routes/app/config_admin.py), así que no puede versionarse en
 git: si estuviera trackeado, un `git pull` fallaría en cuanto el usuario
 guardara un cambio desde el panel y luego el repo remoto tocara ese mismo
 archivo (pasó de verdad: ver commit que lo sacó de git). DEFAULTS de abajo
