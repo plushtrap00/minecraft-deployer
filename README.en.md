@@ -209,17 +209,32 @@ python -m unittest discover -s tests -t .
 
 They cover path and name validation, safe archive extraction, sessions, firewall parsing, JVM RAM, player UUIDs, the page being assembled in full, the scripts in `static/js` not clashing on global names, and the translations.
 
+### Layout by area
+
+`routes/`, `services/`, `static/js/`, `static/css/` and `tests/` are split into the same seven subfolders, so everything about one part of the app sits in a folder with the same name in each layer:
+
+- `accounts/`: sign-in, users, two-step verification, permissions and per-account preferences.
+- `server/`: the running server (start and stop, console, RCON, metrics, history, EULA, pregeneration, firewall, automation).
+- `modpacks/`: installing, creating, cloning and updating modpacks, the modloader, the player pack and the Modpacks tabs (configs, KubeJS, logs).
+- `mods/`: mods (reading a `.jar`, search, updates, dependencies, crashes).
+- `worlds/`: worlds and backups.
+- `players/`: players, their stats and their play sessions.
+- `app/`: the panel itself (languages, updates, activity, notifications, appearance, utilities).
+
+What every area uses stays outside: `routes/deps.py` (name validation) and, at the root, `main.py`, `config.py`, `app_constants.py` and `version.py`. A new file goes in the area of what it does, not at the root of the layer.
+
 ### Back-end layout
 
 - `main.py` creates the app and the session middleware and registers the routers; before starting, `services/app/startup_cleanup.py` frees ports and stops orphaned servers left by a previous run.
-- `routes/` has one file per group of API routes (`server.py`, `mods.py`, `backups.py`, `automation.py`...) and only validates and translates requests; the logic lives in `services/`.
-- In `services/`, modpack handling is split by topic: `modpack.py` (version, `server.properties`, worlds, logs), `mod_metadata.py` (reading a `.jar` and comparing versions), `mod_checks.py` (client-only mods, duplicates, what to do with each uploaded `.jar`), `pending_mods.py` (mods to install by hand) and `crash_analysis.py`. The running server lives in `process.py` (process and console) and `server_control.py` (start, stop, restart after a crash); automation in `automation.py` (settings) and `scheduler.py` (the thread that runs tasks, backups and history samples).
+- `routes/<area>/` has one file per group of API routes (`server/server.py`, `mods/mods.py`, `worlds/backups.py`...) and only validates and translates requests; the logic lives in `services/`.
+- In `services/`, inside each area, files are split by topic: `modpack.py` (version, `server.properties`, worlds, logs), `mod_metadata.py` (reading a `.jar` and comparing versions), `mod_checks.py` (client-only mods, duplicates, what to do with each uploaded `.jar`), `pending_mods.py` (mods to install by hand) and `crash_analysis.py`. The running server lives in `process.py` (process and console) and `server_control.py` (start, stop, restart after a crash); automation in `automation.py` (settings) and `scheduler.py` (the thread that runs tasks, backups and history samples).
 
 ### Front-end layout
 
 - `static/index.html` is just the skeleton: styles, scripts and one `<!-- include: ... -->` line per piece.
 - `static/partials/` holds one HTML file per page (`pages/`), per Modpacks tab (`manage/`), per group of modals (`modals/`) and the shared blocks (for example `ram-fields.html`, which takes parameters). `services/app/frontend.py` joins them when serving `/`, so the browser still gets a single page.
-- `static/js/` has one file per section or tab (`server_props.js`, `jvm_ram.js`, `file_editor.js`, `kubejs.js`...), all in the global scope and loaded in `index.html` order.
+- `static/partials/layout/` holds the page blocks that belong to no section (sign-in, navigation bar, icons, scene...).
+- `static/js/<area>/` has one file per section or tab (`modpacks/server_props.js`, `modpacks/jvm_ram.js`, `modpacks/kubejs.js`...), all in the global scope and loaded in `index.html` order.
 - **Translations**: all text is written in Spanish and `static/i18n/en.json` is a map of whole phrases ("Spanish phrase" → "English phrase"), with `{name}` placeholders for data. HTML is translated when served (`services/app/i18n.py`), JavaScript uses `t('Frase', {data})` (`static/js/app/i18n.js`) and back-end messages are translated in `services/app/i18n_middleware.py` (the `detail`, `message`, `reason`… fields of JSON responses and SSE events; phrases with data work as templates). The tests fail if a new HTML phrase, a `t('…')`, an achievement or a back-end message is left untranslated.
 - Colours live as tokens in `static/css/app/base.css`; `themes.css` defines the themes (Amethyst, Overworld, Nether and End) by changing those tokens and each one's page background (`--bg-pattern`, pixel-art SVG textures, and `--bg-extra`, a gradient on top), and `scene.css` the pixel-art scene in the Server header and the sign-in screen, the segmented bars and the celebrations. Scrollbars also come from the tokens (at the end of `base.css`), and `search.css` styles the two Modrinth/CurseForge searches: cards with the icon in an inventory slot, a halo in the icon's colour and an enchantment glint on the chosen modpack. `static/js/app/appearance.js` stores the theme in the browser, `sounds.js` the sounds (off by default), `achievements.js` the achievements and `pixel_art.js` draws logos, fallback heads and empty states. A new achievement is an entry in `ACHIEVEMENTS` (in `achievements.js`) (with `secret: true` if it should show as "???" until unlocked), its 10x10 pixel-art icon in `achievement_icons.js` (a test checks none is missing), its name and hint in `en.json`, and an `unlockAchievement('id')` call where it happens. Sounds are in `SOUNDS`, and what plays when you click something depends on what it does (`soundForControl`): switching section, starting, deleting, closing, turning on or off, picking a theme... A button can choose its own with `data-sound`.
 - When `/` is served, every `/static/...` gets `?v=` with that file's modification time, and those responses are marked immutable: the browser keeps them indefinitely and only downloads the ones that change.

@@ -209,17 +209,32 @@ python -m unittest discover -s tests -t .
 
 Cubren la validación de rutas y nombres, la extracción segura de archivos, las sesiones, el parseo del firewall, la RAM de la JVM, los UUID de los jugadores, que la página se monte completa y que los scripts de `static/js` no se pisen nombres globales entre sí.
 
+### Estructura por áreas
+
+`routes/`, `services/`, `static/js/`, `static/css/` y `tests/` se reparten en las mismas siete subcarpetas, así lo de una parte de la app está en una carpeta con el mismo nombre en cada capa:
+
+- `accounts/`: login, usuarios, verificación en dos pasos, permisos y preferencias de cada cuenta.
+- `server/`: el servidor en marcha (arrancar y parar, consola, RCON, métricas, historial, EULA, pregenerar, firewall, automatización).
+- `modpacks/`: instalar, crear, clonar y actualizar modpacks, el modloader, el paquete para jugadores y las pestañas de Modpacks (configuración, KubeJS, logs).
+- `mods/`: los mods (leer un `.jar`, buscar, actualizar, dependencias, crashes).
+- `worlds/`: mundos y copias de seguridad.
+- `players/`: jugadores, sus estadísticas y sus partidas.
+- `app/`: el propio panel (idiomas, actualizaciones, actividad, avisos, apariencia, utilidades).
+
+Lo que usan todas las áreas se queda fuera: `routes/deps.py` (validar nombres) y, en la raíz, `main.py`, `config.py`, `app_constants.py` y `version.py`. Un archivo nuevo va en el área de lo que hace, no en la raíz de la capa.
+
 ### Estructura del back
 
 - `main.py` crea la app, el middleware de sesión y registra los routers; antes de arrancar, `services/app/startup_cleanup.py` libera puertos y para servidores huérfanos de una ejecución anterior.
-- `routes/` tiene un archivo por grupo de rutas de la API (`server.py`, `mods.py`, `backups.py`, `automation.py`...) y solo valida y traduce peticiones; la lógica está en `services/`.
-- En `services/`, lo de los modpacks está repartido por tema: `modpack.py` (versión, `server.properties`, mundos, logs), `mod_metadata.py` (leer un `.jar` y comparar versiones), `mod_checks.py` (mods de solo cliente, duplicados, qué hacer con cada `.jar` subido), `pending_mods.py` (mods que instalar a mano) y `crash_analysis.py`. El servidor en marcha va en `process.py` (proceso y consola) y `server_control.py` (arrancar, parar, reinicio tras caída); la automatización en `automation.py` (ajustes) y `scheduler.py` (el hilo que ejecuta tareas, copias y muestras del historial).
+- `routes/<área>/` tiene un archivo por grupo de rutas de la API (`server/server.py`, `mods/mods.py`, `worlds/backups.py`...) y solo valida y traduce peticiones; la lógica está en `services/`.
+- En `services/`, dentro de cada área, los archivos van por tema: `modpack.py` (versión, `server.properties`, mundos, logs), `mod_metadata.py` (leer un `.jar` y comparar versiones), `mod_checks.py` (mods de solo cliente, duplicados, qué hacer con cada `.jar` subido), `pending_mods.py` (mods que instalar a mano) y `crash_analysis.py`. El servidor en marcha va en `process.py` (proceso y consola) y `server_control.py` (arrancar, parar, reinicio tras caída); la automatización en `automation.py` (ajustes) y `scheduler.py` (el hilo que ejecuta tareas, copias y muestras del historial).
 
 ### Estructura del front
 
 - `static/index.html` es solo el esqueleto: estilos, scripts y una línea `<!-- include: ... -->` por cada trozo.
 - `static/partials/` contiene un HTML por página (`pages/`), por pestaña de Modpacks (`manage/`), por grupo de modales (`modals/`) y los bloques compartidos (por ejemplo `ram-fields.html`, que acepta parámetros). `services/app/frontend.py` los une al servir `/`, así que el navegador sigue recibiendo una sola página.
-- `static/js/` tiene un archivo por sección o pestaña (`server_props.js`, `jvm_ram.js`, `file_editor.js`, `kubejs.js`...), todos en el ámbito global y cargados en el orden de `index.html`.
+- `static/partials/layout/` guarda los bloques de la página que no son de ninguna sección (login, barra de navegación, iconos, escena...).
+- `static/js/<área>/` tiene un archivo por sección o pestaña (`modpacks/server_props.js`, `modpacks/jvm_ram.js`, `modpacks/kubejs.js`...), todos en el ámbito global y cargados en el orden de `index.html`.
 - Los colores viven como tokens en `static/css/app/base.css`; `themes.css` define los temas (Amatista, Superficie, Nether y End) cambiando esos tokens y el fondo de página de cada uno (`--bg-pattern`, texturas pixeladas en SVG, y `--bg-extra`, un degradado encima), y `scene.css` la escena pixelada de la cabecera de Servidor y del login, las barras segmentadas y las celebraciones. Las barras de scroll también salen de los tokens (al final de `base.css`), y `search.css` viste los dos buscadores de Modrinth/CurseForge: tarjetas con el icono en una casilla de inventario, el halo del color del icono y el brillo de encantamiento en el modpack elegido. `static/js/app/appearance.js` guarda el tema en el navegador, `sounds.js` los sonidos (apagados por defecto), `achievements.js` los logros y `pixel_art.js` dibuja los logos, las cabezas de repuesto y los estados vacíos. Un logro nuevo es una entrada en `ACHIEVEMENTS` (en `achievements.js`) (con `secret: true` si debe salir como «???» hasta conseguirlo), su icono pixelado de 10x10 en `achievement_icons.js` (un test comprueba que no falte) y una llamada a `unlockAchievement('id')` donde ocurra. Los sonidos están en `SOUNDS`, y lo que suena al pulsar algo depende de lo que hace (`soundForControl`): cambiar de sección, iniciar, borrar, cerrar, encender o apagar, elegir tema... Un botón puede elegir el suyo con `data-sound`.
 - **Traducciones**: todo el texto se escribe en español y `static/i18n/en.json` es un mapa de frases enteras («frase en español» → «English phrase»), con huecos `{nombre}` para los datos. El HTML se traduce al servirlo (`services/app/i18n.py`), el JavaScript usa `t('Frase', {dato})` (`static/js/app/i18n.js`) y los mensajes del backend se traducen en `services/app/i18n_middleware.py` (campos `detail`, `message`, `reason`… de las respuestas JSON y de los eventos SSE; las frases con datos funcionan como plantillas). Los tests fallan si una frase nueva del HTML, un `t('…')`, un logro o un mensaje del backend se queda sin traducción.
 - Al servir `/`, cada `/static/...` recibe `?v=` con la fecha de modificación de ese archivo, y esas respuestas se marcan como inmutables: el navegador las guarda indefinidamente y solo descarga las que cambian.

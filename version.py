@@ -6,6 +6,8 @@ documentación de la API. Cada commit sube la versión (2.A.B, cada cifra de 0
 a 9: después de 2.0.9 va 2.1.0) y se etiqueta con `git tag v<versión>`.
 
 Historial resumido:
+- 3.3.3 (2026-11-30): el README explica qué va en cada carpeta del
+  código, sin cambios para ti.
 - 3.3.2 (2026-11-30): por dentro: el código se ordena en carpetas por
   área (cuentas, servidor, modpacks, mods, mundos, jugadores y el propio
   panel), sin cambios para ti.
@@ -256,4 +258,4 @@ Historial resumido:
   otros usuarios.
 - 1.x: todo lo anterior (sin numerar).
 """
-APP_VERSION = "3.3.2"
+APP_VERSION = "3.3.3"
