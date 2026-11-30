@@ -124,10 +124,14 @@
   background: var(--red);
 }
 
+/* Igual de ancha en todas las filas (así todas las barras miden lo mismo) y
+   en una línea: con 52px la RAM («14,6 / 31,9 GB») se partía en dos y
+   descuadraba su fila respecto a la de la CPU. */
 .sysmon-bar-val {
-  width: 52px;
+  width: 112px;
   text-align: right;
   font-size: var(--fs-sm);
+  white-space: nowrap;
   flex-shrink: 0;
 }
 

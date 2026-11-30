@@ -143,10 +143,6 @@
   white-space: nowrap;
 }
 
-#mods-search {
-  margin-bottom: 12px;
-}
-
 .bulk-result-row {
   display: flex;
   align-items: center;
@@ -237,6 +233,7 @@
 /* -- Menú "Más opciones" de acciones de mods (duplicados / solo-cliente / borrar deshabilitados) -- */
 .mods-menu {
   position: relative;
+  display: flex;
   flex-shrink: 0;
 }
 

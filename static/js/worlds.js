@@ -1,4 +1,9 @@
 // -- Mundos -------------------------------------------------------------------
+// server.properties escapa los dos puntos (minecraft\:normal): sin la barra.
+function levelTypeLabel(value) {
+  return (value || 'minecraft:normal').replace(/\\(.)/g, '$1');
+}
+
 function loadWorlds() {
   var list = document.getElementById('worlds-list');
   if (!list) {
@@ -19,7 +24,7 @@ function renderWorlds(data) {
   if (!worlds || !worlds.length) {
     list.innerHTML = emptyArt('map', t('Aún no hay mundo'), t('Se genera la primera vez que arranca el servidor.'), null, true)
       + '<p class="hint mt-s">' + t('Mundo configurado:') + ' <code>' + escHtml(data.active || 'world') + '</code>'
-      + ' · Tipo: <code>' + escHtml(data.level_type || 'minecraft:normal') + '</code></p>';
+      + ' · Tipo: <code>' + escHtml(levelTypeLabel(data.level_type)) + '</code></p>';
     return;
   }
   var html = '';
@@ -27,12 +32,11 @@ function renderWorlds(data) {
     var activeBadge = world.active
       ? '<span class="world-active-badge">' + t('Activo') + '</span>'
       : '';
-    var activateBtn = !world.active
-      ? '<button type="button" class="btn-secondary wc-activate btn-xs" data-world="' + escHtml(world.name) + '">' + icon('check') + t('Activar') + '</button>'
-      : '';
-    var deleteBtn = !world.active
-      ? '<button type="button" class="btn-danger wc-delete btn-xs" data-world="' + escHtml(world.name) + '">' + icon('trash-2') + t('Borrar') + '</button>'
-      : '';
+    // El mundo activo no se activa ni se borra, pero sus botones dejan el
+    // hueco (invisibles): así «Descargar» cae en el mismo sitio en todas las
+    // filas, mida lo que mida cada botón en cada idioma.
+    var activateBtn = '<button type="button" class="btn-secondary wc-activate btn-xs' + (world.active ? ' is-placeholder" tabindex="-1" aria-hidden="true" disabled' : '"') + ' data-world="' + escHtml(world.name) + '">' + icon('check') + t('Activar') + '</button>';
+    var deleteBtn = '<button type="button" class="btn-danger wc-delete btn-xs' + (world.active ? ' is-placeholder" tabindex="-1" aria-hidden="true" disabled' : '"') + ' data-world="' + escHtml(world.name) + '">' + icon('trash-2') + t('Borrar') + '</button>';
     var downloadUrl = '/api/modpacks/' + encodeURIComponent(currentModpack) + '/worlds/' + encodeURIComponent(world.name) + '/download';
     var downloadBtn = '<a href="' + downloadUrl + '" download="' + escHtml(world.name) + '.zip" class="btn-secondary btn-xs no-underline wc-download">' + icon('download') + t('Descargar') + '</a>';
     var worldIcon = icon('map');
@@ -41,13 +45,13 @@ function renderWorlds(data) {
       + '<span class="world-icon">' + worldIcon + '</span>'
       + '<div class="flex-1">'
       + '<div class="fw-semibold">' + escHtml(world.name) + ' ' + activeBadge + '</div>'
-      + '<div class="text-muted text-xs">' + escHtml(t('{size} MB en disco', { size: world.size_mb })) + '</div>'
+      + '<div class="text-muted text-xs">' + escHtml(t('{size} MB en disco', { size: fmtNum(world.size_mb, 1, true) })) + '</div>'
       + '</div>'
       + '<div class="wc-actions">' + activateBtn + downloadBtn + deleteBtn + '</div>'
       + '</div>';
   });
   var seedHint = data.seed ? ' · Seed: <code>' + escHtml(data.seed) + '</code>' : '';
-  html += '<p class="hint mt-s">' + t('Tipo actual:') + ' <code>' + escHtml(data.level_type || 'minecraft:normal') + '</code>'
+  html += '<p class="hint mt-s">' + t('Tipo actual:') + ' <code>' + escHtml(levelTypeLabel(data.level_type)) + '</code>'
     + seedHint + '</p>';
   list.innerHTML = html;
 }

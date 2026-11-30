@@ -16,7 +16,7 @@ function loadDeployPageData() {
       fillBar.classList.toggle('danger', data.percent_used > 90);
       fillBar.classList.toggle('warn', data.percent_used > 70 && data.percent_used <= 90);
       document.getElementById('disk-text').textContent =
-        t('{free} GB libres de {total} GB ({pct}% usado)', { free: data.free_gb, total: data.total_gb, pct: data.percent_used });
+        t('{free} GB libres de {total} GB ({pct}% usado)', { free: fmtNum(data.free_gb, 1, true), total: fmtNum(data.total_gb, 1, true), pct: fmtNum(data.percent_used, 1, true) });
     })
     .catch(function() {
       document.getElementById('disk-text').textContent = t('No disponible');

@@ -623,7 +623,10 @@ button.is-done > .icon:first-child {
   border-color: var(--border-strong);
 }
 
-/* Enlaces de descarga con aspecto de botón (<a class="btn-secondary">). */
+/* Enlaces de descarga con aspecto de botón (<a class="btn-secondary">).
+   Mismo peso de letra y altura de línea que un <button>: si no, «Descargar»
+   salía más fino y más bajo que los botones de al lado. El tamaño y el
+   relleno los siguen poniendo .btn-sm / .btn-xs. */
 a.btn-secondary,
 a.btn-ghost {
   display: inline-flex;
@@ -631,6 +634,18 @@ a.btn-ghost {
   gap: 6px;
   text-decoration: none;
   border-radius: var(--radius-control);
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+  /* El color del borde lo pone .btn-secondary; el ancho, en un <button>,
+     viene de la regla button: sin esto el enlace salía sin borde y 2px
+     más bajo. */
+  border-style: solid;
+  border-width: 1px;
+}
+
+a.btn-ghost {
+  border-color: transparent;
 }
 
 .btn-ghost {

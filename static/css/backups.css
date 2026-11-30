@@ -17,9 +17,17 @@
   flex-shrink: 0;
 }
 
+/* Motivo y tipo: si no caben en una línea, el segundo baja alineado a la
+   izquierda (con gap, no con margen, que lo dejaba sangrado). */
+.backup-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+
 .backup-kind {
   display: inline-block;
-  margin-left: 6px;
   padding: 2px 8px;
   border-radius: 99px;
   font-size: var(--fs-xs);
@@ -58,7 +66,7 @@
 .backup-row {
   display: grid;
   /* Columnas fijas: cada fila es su propia rejilla (como .pack-row). */
-  grid-template-columns: minmax(150px, 1.4fr) minmax(90px, 1fr) 190px 80px 190px;
+  grid-template-columns: minmax(150px, 1.4fr) minmax(90px, 1fr) 260px 80px 190px;
   align-items: center;
   gap: 14px;
   padding: 9px 4px;
@@ -150,10 +158,25 @@
   height: 16px;
 }
 
+/* Estrecho: fecha y etiquetas arriba (las etiquetas se reparten a la
+   derecha y bajan si no caben) y los botones en su propia línea, a lo
+   ancho. Antes compartían columna con la fecha y se salían por la izquierda. */
 @media (max-width: 900px) {
   .backup-row {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 6px 12px;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px 12px;
+  }
+
+  .backup-date strong {
+    white-space: nowrap;
+  }
+
+  .backup-tags {
+    justify-content: flex-end;
+  }
+
+  .backup-actions {
+    grid-column: 1 / -1;
   }
 
   .backup-row-head {

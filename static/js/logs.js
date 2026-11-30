@@ -72,7 +72,7 @@ function renderLogFileList(logs, crashes) {
       btn.dataset.file = file.name;
       btn.title = file.name;
       btn.innerHTML = '<span class="ellipsis flex-1">' + escHtml(logDisplayLabel(file.name)) + '</span>'
-        + '<span class="text-muted shrink-0 text-xs">' + file.size_kb + ' KB</span>';
+        + '<span class="text-muted shrink-0 text-xs">' + fmtNum(file.size_kb, 1, true) + ' KB</span>';
       btn.addEventListener('click', function() { loadLogFile(file.name); });
       logList.appendChild(btn);
     });
@@ -89,7 +89,7 @@ function renderLogFileList(logs, crashes) {
       btn.dataset.file = file.name;
       btn.title = file.name;
       btn.innerHTML = '<span class="ellipsis flex-1 text-xs">' + escHtml(label) + '</span>'
-        + '<span class="text-muted shrink-0 text-xs">' + file.size_kb + ' KB</span>';
+        + '<span class="text-muted shrink-0 text-xs">' + fmtNum(file.size_kb, 1, true) + ' KB</span>';
       btn.addEventListener('click', function() { loadLogFile(file.name); });
       crashList.appendChild(btn);
     });

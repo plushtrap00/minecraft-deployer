@@ -92,7 +92,7 @@ function renderBackups(data) {
       + '<span role="cell" class="backup-date"><strong>' + escHtml(formatBackupDate(item.created)) + '</strong>'
       + '<span class="backup-ago">' + escHtml(formatRelativeDate(created)) + '</span>' + backupWhereHtml(item, mirrorOn) + '</span>'
       + '<span role="cell" class="backup-world">' + escHtml(item.world) + '</span>'
-      + '<span role="cell"><span class="backup-reason" data-reason="' + escHtml(item.reason) + '">' + escHtml(t(item.reason_label)) + '</span>'
+      + '<span role="cell" class="backup-tags"><span class="backup-reason" data-reason="' + escHtml(item.reason) + '">' + escHtml(t(item.reason_label)) + '</span>'
       + (item.kind === 'full' ? '<span class="backup-kind" title="' + escHtml(t('Mods, configuración y mundo')) + '">' + escHtml(t(item.kind_label)) + '</span>' : '') + '</span>'
       + '<span role="cell" class="num">' + escHtml(formatBytes(item.size)) + '</span>'
       + '<span role="cell" class="backup-actions">'

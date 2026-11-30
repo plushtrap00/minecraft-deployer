@@ -45,9 +45,11 @@
   gap: 8px;
 }
 
+/* Buscador con desplegables o botones al lado: todos a la altura del campo
+   (stretch), no cada uno con la suya. */
 .filter-row {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   gap: 8px;
 }
 
@@ -174,4 +176,10 @@ mark.hl {
   border-radius: var(--radius-tag);
   background: rgba(var(--red-rgb), .15);
   color: var(--red-strong);
+}
+
+/* Botón que no aplica en esa fila pero guarda su hueco, para que los demás
+   queden alineados con los de las otras filas. */
+.is-placeholder {
+  visibility: hidden;
 }

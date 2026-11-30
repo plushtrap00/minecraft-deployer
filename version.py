@@ -6,6 +6,15 @@ documentación de la API. Cada commit sube la versión (2.A.B, cada cifra de 0
 a 9: después de 2.0.9 va 2.1.0) y se etiqueta con `git tag v<versión>`.
 
 Historial resumido:
+- 3.3.0 (2026-11-30): repaso visual de todo el panel. En Copias, «Completa»
+  ya no baja sangrada bajo «Antes de actualizar el modpack» (cabe al lado) y
+  en el móvil los botones ya no se salen por la izquierda. Alineados también
+  el buscador de Mods con sus desplegables, el filtro de Logs, «Descargar» en
+  la lista de mundos, la barra de KubeJS en el móvil, los avisos del
+  formulario de Usuarios y la RAM del panel Sistema. Los decimales salen con
+  coma (0,1 MB, 36,2 KB, 73,5 %) y el tipo de mundo sin la barra
+  («minecraft:normal»). Los botones de descarga tienen el mismo borde y
+  grosor de letra que los demás.
 - 3.2.9 (2026-11-30): el selector de idioma de la pantalla de entrada ahora
   muestra el idioma que tienes puesto, como un desplegable, en vez del otro
   idioma (que parecía el actual y confundía).
@@ -241,4 +250,4 @@ Historial resumido:
   otros usuarios.
 - 1.x: todo lo anterior (sin numerar).
 """
-APP_VERSION = "3.2.9"
+APP_VERSION = "3.3.0"

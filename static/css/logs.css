@@ -132,6 +132,12 @@
   white-space: nowrap;
 }
 
+/* Vacío no debe ocupar sitio: con el hueco del gap, el desplegable de al
+   lado no llegaba al borde derecho. */
+.log-match-count:empty {
+  display: none;
+}
+
 .log-placeholder {
   color: var(--muted);
   font-size: var(--fs-md);

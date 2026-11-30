@@ -190,7 +190,7 @@ function uploadMod(file) {
           info += ' · v' + escHtml(result.data.mod_version);
         }
         if (result.data.size_kb) {
-          info += ' · ' + result.data.size_kb + ' KB';
+          info += ' · ' + fmtNum(result.data.size_kb, 1, true) + ' KB';
         }
         var replacedMsg = '';
         if (result.data.replaced_filename) {

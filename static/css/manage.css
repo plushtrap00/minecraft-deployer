@@ -254,12 +254,30 @@
 .kjs-search-row {
   display: flex;
   gap: 8px;
-  align-items: center;
+  align-items: stretch;
 }
 
 .kjs-search-row input {
   width: auto;
   flex: 1;
+  min-width: 0;
+}
+
+/* En el móvil no caben buscador y dos botones en una línea: el buscador
+   ocupa la suya y los botones se reparten la de abajo a partes iguales. */
+@media (max-width: 600px) {
+  .kjs-search-row {
+    flex-wrap: wrap;
+  }
+
+  .kjs-search-row input {
+    flex-basis: 100%;
+  }
+
+  .kjs-search-row .btn-sm {
+    flex: 1;
+    justify-content: center;
+  }
 }
 
 .mod-tree-body {

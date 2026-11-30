@@ -115,7 +115,7 @@ function pregenSummaryHtml(data) {
   var state = data.state;
   var progress = state.progress || {};
   var html = '<div class="pregen-progress-head"><strong>' + escHtml(pregenStatusText(state, data)) + '</strong>'
-    + (typeof progress.percent === 'number' && state.current ? '<span>' + escHtml(progress.percent.toFixed(1)) + ' %</span>' : '') + '</div>'
+    + (typeof progress.percent === 'number' && state.current ? '<span>' + escHtml(fmtNum(progress.percent, 1)) + ' %</span>' : '') + '</div>'
     + '<div class="progress-wrap"><div class="progress-fill"></div></div>';
   var facts = [];
   if (progress.chunks) {
