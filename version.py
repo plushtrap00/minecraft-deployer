@@ -6,6 +6,10 @@ documentación de la API. Cada commit sube la versión (2.A.B, cada cifra de 0
 a 9: después de 2.0.9 va 2.1.0) y se etiqueta con `git tag v<versión>`.
 
 Historial resumido:
+- 3.3.5 (2026-11-30): el dragón del End y el wither de la escena se
+  redibujan con estilo Minecraft, todo a base de bloques: el dragón bate
+  unas alas articuladas en cuatro tiempos y el wither mueve sus cabezas
+  y la cola.
 - 3.3.4 (2026-11-30): con el tema End, un dragón del End cruza el cielo
   de la escena batiendo las alas, y con el Nether flota un wither, en
   lugar del sol y la luna (también en la pantalla de entrada). El logro
@@ -262,4 +266,4 @@ Historial resumido:
   otros usuarios.
 - 1.x: todo lo anterior (sin numerar).
 """
-APP_VERSION = "3.3.4"
+APP_VERSION = "3.3.5"

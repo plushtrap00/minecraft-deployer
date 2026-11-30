@@ -1,6 +1,7 @@
 {
   "//": "Historial de versiones en inglés: una entrada por cada «- X.Y.Z (fecha): texto» del docstring de version.py, que es el original en español. Otro idioma = otro archivo <idioma>.json en esta carpeta. Ver services/app/auto_update.py.",
 
+  "3.3.5": "The scene's Ender Dragon and wither are redrawn in Minecraft style, all made of blocks: the dragon flaps jointed wings in four beats and the wither moves its heads and tail.",
   "3.3.4": "With the End theme, an Ender Dragon flies across the scene's sky flapping its wings, and with the Nether a wither floats there, instead of the sun and moon (on the sign-in screen too). The secret sky achievement can be earned by clicking them.",
   "3.3.3": "The README explains what goes in each folder of the code, no changes for you.",
   "3.3.2": "Under the hood: the code is now organised in folders by area (accounts, server, modpacks, mods, worlds, players and the panel itself), no changes for you.",
