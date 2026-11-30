@@ -6,6 +6,10 @@ documentación de la API. Cada commit sube la versión (2.A.B, cada cifra de 0
 a 9: después de 2.0.9 va 2.1.0) y se etiqueta con `git tag v<versión>`.
 
 Historial resumido:
+- 3.3.4 (2026-11-30): con el tema End, un dragón del End cruza el cielo
+  de la escena batiendo las alas, y con el Nether flota un wither, en
+  lugar del sol y la luna (también en la pantalla de entrada). El logro
+  secreto del cielo se puede conseguir pulsándolos a ellos.
 - 3.3.3 (2026-11-30): el README explica qué va en cada carpeta del
   código, sin cambios para ti.
 - 3.3.2 (2026-11-30): por dentro: el código se ordena en carpetas por
@@ -258,4 +262,4 @@ Historial resumido:
   otros usuarios.
 - 1.x: todo lo anterior (sin numerar).
 """
-APP_VERSION = "3.3.3"
+APP_VERSION = "3.3.4"

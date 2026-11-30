@@ -36,7 +36,7 @@ var ACHIEVEMENTS = [
   { id: 'hard-stop', name: 'Por las malas', hint: 'Para el servidor con stop desde la consola.', secret: true },
   { id: 'weatherman', name: 'Hombre del tiempo', hint: 'Cambia el tiempo o la hora desde la consola.', secret: true },
   { id: 'dizzy', name: 'Mareo interdimensional', hint: 'Cambia de tema 10 veces en medio minuto.', secret: true },
-  { id: 'touch-sky', name: 'Tocar el cielo', hint: 'Pulsa 5 veces el sol o la luna.', secret: true },
+  { id: 'touch-sky', name: 'Tocar el cielo', hint: 'Pulsa 5 veces el sol, la luna o lo que vuele en su lugar.', secret: true },
   { id: 'tnt', name: 'Borrón y cuenta nueva', hint: 'Borra un mundo.', secret: true },
   { id: 'phoenix', name: 'Ave fénix', hint: 'Que el servidor se levante solo tras una caída.', secret: true },
   { id: 'platinum', name: 'Platino', hint: 'Consigue todos los demás logros.' }
@@ -257,11 +257,11 @@ document.addEventListener('input', function(event) {
   }
 });
 
-// Pulsar el sol o la luna de la escena. La escena no recibe clics (está
+// Pulsar el sol o la luna de la escena (o el dragón o el wither, en sus temas). La escena no recibe clics (está
 // detrás del contenido), así que se mira si el clic cae encima del astro.
 var skyClicks = [];
 document.addEventListener('click', function(event) {
-  var orbs = document.querySelectorAll('.scene-orb');
+  var orbs = document.querySelectorAll('.scene-orb, .scene-boss');
   for (var i = 0; i < orbs.length; i++) {
     var rect = orbs[i].getBoundingClientRect();
     if (rect.width && event.clientX >= rect.left - 4 && event.clientX <= rect.right + 4

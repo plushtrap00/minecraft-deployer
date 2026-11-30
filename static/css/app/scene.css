@@ -100,10 +100,94 @@ body {
   animation: none;
 }
 
-/* En el Nether y en el End no hay sol ni luna. */
+/* En el Nether y en el End no hay sol ni luna: en su sitio está el jefe de
+   cada dimensión (dibujos en pixel_art.js, SCENE_BOSSES). */
 :root[data-theme="nether"] .scene-orb,
 :root[data-theme="end"] .scene-orb {
   display: none;
+}
+
+.scene-boss {
+  display: none;
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+:root[data-theme="end"] .scene-boss-dragon,
+:root[data-theme="nether"] .scene-boss-wither {
+  display: block;
+}
+
+.scene-boss-frame {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Dragón del End: cruza el cielo, da la vuelta al llegar al otro lado
+   (el scaleX pasa por 0 y parece que gira) y vuelve, batiendo las alas.
+   Va arriba y por la mitad derecha, donde no hay texto. */
+.scene-boss-dragon {
+  width: 90px;
+  translate: 0 4px;
+  filter: drop-shadow(0 0 6px rgba(200, 110, 255, .35));
+  animation: boss-dragon-fly 30s linear infinite, boss-bob 3.2s ease-in-out infinite alternate;
+}
+
+.scene-boss-dragon .scene-boss-frame-2 {
+  position: absolute;
+  inset: 0;
+}
+
+.scene-boss-dragon .scene-boss-frame-1 {
+  animation: boss-flap-up .9s steps(1) infinite;
+}
+
+.scene-boss-dragon .scene-boss-frame-2 {
+  animation: boss-flap-down .9s steps(1) infinite;
+}
+
+@keyframes boss-dragon-fly {
+  0% { transform: translateX(50cqw) scaleX(1); }
+  47% { transform: translateX(calc(100cqw - 110px)) scaleX(1); }
+  50% { transform: translateX(calc(100cqw - 110px)) scaleX(-1); }
+  97% { transform: translateX(50cqw) scaleX(-1); }
+  100% { transform: translateX(50cqw) scaleX(1); }
+}
+
+@keyframes boss-flap-up {
+  0% { visibility: visible; }
+  50% { visibility: hidden; }
+}
+
+@keyframes boss-flap-down {
+  0% { visibility: hidden; }
+  50% { visibility: visible; }
+}
+
+@keyframes boss-bob {
+  from { translate: 0 4px; }
+  to { translate: 0 12px; }
+}
+
+/* Wither: flota donde estaría la luna y se balancea despacio. */
+.scene-boss-wither {
+  width: 66px;
+  transform: translateX(62cqw);
+  translate: 0 10px;
+  filter: drop-shadow(0 0 8px rgba(0, 0, 0, .55));
+  animation: boss-wither-sway 9s ease-in-out infinite alternate, boss-wither-bob 2.6s ease-in-out infinite alternate;
+}
+
+@keyframes boss-wither-sway {
+  from { transform: translateX(58cqw); }
+  to { transform: translateX(68cqw); }
+}
+
+@keyframes boss-wither-bob {
+  from { translate: 0 8px; }
+  to { translate: 0 16px; }
 }
 
 /* En el End siempre es de noche. */
@@ -266,6 +350,14 @@ body {
   height: 44px;
   background-size: 12px 12px, 8px 8px, 8px 8px;
   background-position: 9px 12px, 27px 6px, 24px 27px;
+}
+
+#login-screen .scene-boss-dragon {
+  width: 126px;
+}
+
+#login-screen .scene-boss-wither {
+  width: 84px;
 }
 
 /* La frase amarilla inclinada junto al título: cambia en cada visita. */
@@ -517,8 +609,19 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .scene-cloud,
   .scene-stars-twinkle,
-  .login-splash {
+  .login-splash,
+  .scene-boss,
+  .scene-boss-frame {
     animation: none;
+  }
+
+  /* Quietos donde estaría la luna, el dragón con las alas arriba. */
+  .scene-boss {
+    transform: translateX(60cqw);
+  }
+
+  .scene-boss-dragon .scene-boss-frame-2 {
+    visibility: hidden;
   }
 
   .lift:hover {

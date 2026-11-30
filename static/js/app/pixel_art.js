@@ -19,17 +19,25 @@ function seededRandom(seed) {
 }
 
 function pixelSvg(rows, palette, cls) {
-  var size = rows.length;
+  var width = rows[0].length;
+  var height = rows.length;
   var rects = '';
+  // Los píxeles seguidos del mismo color van en un solo rectángulo: los
+  // dibujos grandes (los jefes de la escena) pesan bastante menos.
   rows.forEach(function(row, y) {
-    for (var x = 0; x < row.length; x++) {
+    for (var x = 0; x < row.length; ) {
+      var run = 1;
+      while (x + run < row.length && row[x + run] === row[x]) {
+        run++;
+      }
       var color = palette[row[x]];
       if (color) {
-        rects += '<rect x="' + x + '" y="' + y + '" width="1" height="1" fill="' + color + '"/>';
+        rects += '<rect x="' + x + '" y="' + y + '" width="' + run + '" height="1" fill="' + color + '"/>';
       }
+      x += run;
     }
   });
-  return '<svg class="' + cls + '" viewBox="0 0 ' + size + ' ' + size + '" shape-rendering="crispEdges" aria-hidden="true">' + rects + '</svg>';
+  return '<svg class="' + cls + '" viewBox="0 0 ' + width + ' ' + height + '" shape-rendering="crispEdges" aria-hidden="true">' + rects + '</svg>';
 }
 
 // Bloque de 8x8 con los colores del nombre: el logo de los modpacks que no
@@ -181,3 +189,66 @@ function emptyArt(kind, title, text, actionHtml, compact) {
     + (actionHtml ? '<div class="empty-art-action">' + actionHtml + '</div>' : '')
     + '</div></div>';
 }
+
+// -- Jefes de la escena ----------------------------------------------------------
+// En el Nether y en el End no hay sol ni luna: en su sitio vuela el dragón
+// del End (dos fotogramas, alas arriba y abajo) o flota un wither. Se pintan
+// los dos en cada escena y scene.css muestra el del tema elegido.
+var SCENE_BOSSES = {
+  dragon: {
+    palette: { k: '#2b2140', K: '#4b3a66', w: '#5a4578', W: '#7a5fa3', b: '#1a1326', s: '#8b74b8', e: '#e27bff', E: '#ffd6ff', m: '#140f1d' },
+    frames: [
+    [
+      '...........bb.................', '..........bWWb................', '.........bWwwWb...............',
+      '........bWwbwwWb..............', '.......bWwbwwwwWb.............', '......bWwbwwbwwwWb............',
+      '.....bWwbwwbwwwwwWb...........', '....bWwb.wbwwwwwwwb.......ss..', '...bWb..bwbwwwwwwwb......sKs..',
+      '..bb...b..bbwwwwwb......kkkkk.', '..s.s.s.s.s.bbbbbs.s...kkKkeEk', '.s.s.s.kkkkkkkkkkkkkkkkkkkkkkk',
+      'kkkkkkkkKKKKKKKKKKkkkkk..mmmmm', '.kk...kkkkkkkkkkkkkkkk....mmm.', '........kkkkkkkkkkkk..........',
+      '........kk.k....kk.k..........', '.......kk.kk...kk.kk..........', '..............................',
+      '..............................', '..............................', '..............................',
+      '..............................', '..............................'
+    ],
+    [
+      '..............................', '..............................', '..............................',
+      '..............................', '..............................', '..............................',
+      '..............................', '..........................ss..', '.........................sKs..',
+      '........................kkkkk.', '..s.s.s.s.s.s.s.s.s....kkKkeEk', '.s.s.s.kkkkkkkkkkkkkkkkkkkkkkk',
+      'kkkkkkkkKKKKKKKKKKkkkkk..mmmmm', '.kk...kkbbbbbwwwwbkkkk....mmm.', '........bWwwwbwwwwbkkk........',
+      '........kbWwwwbwwwwwb.........', '.......kk.bWwwwbwwwwwb........', '...........bWwwwbwwwwwb.......',
+      '............bWwwwwbwwwwb......', '.............bWwwwwwbwwwb.....', '..............bbWwwwwwbwb.....',
+      '................bbbWwwwbb.....', '...................bbbb.......'
+    ]
+    ]
+  },
+  wither: {
+    palette: { k: '#2a2a30', K: '#4a4a54', d: '#101012', e: '#f0f0f6', g: '#6c6c78' },
+    frames: [
+    [
+      '........kkkkkk........', '........kKKKKk........', '........kekkek........',
+      '.kkkk...kkkkkk...kkkk.', '.kKKk...kkddkk...kKKk.', '.kekk...kkkkkk...kkek.',
+      '.kkkk....kkkk....kkkk.', '..kk......kk......kk..', '..kkkkkkkkkkkkkkkkkk..',
+      '..kKkkkkkkkkkkkkkkKk..', '..........kk..........', '......kkkkkkkkkk......',
+      '..........kk..........', '.......kkkkkkkk.......', '..........kk..........',
+      '........kkkkkk........', '..........kk..........', '...........k..........',
+      '..........k...........'
+    ]
+    ]
+  }
+};
+
+function sceneBossHtml(id) {
+  var boss = SCENE_BOSSES[id];
+  return '<div class="scene-boss scene-boss-' + id + '">'
+    + boss.frames.map(function(rows, i) {
+      return pixelSvg(rows, boss.palette, 'scene-boss-frame scene-boss-frame-' + (i + 1));
+    }).join('')
+    + '</div>';
+}
+
+(function paintSceneBosses() {
+  var html = sceneBossHtml('dragon') + sceneBossHtml('wither');
+  var slots = document.querySelectorAll('.scene-bosses');
+  for (var i = 0; i < slots.length; i++) {
+    slots[i].innerHTML = html;
+  }
+})();
