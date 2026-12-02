@@ -11,7 +11,13 @@
         <button type="button" class="cfg-mode-btn active" id="cfg-btn-form">Formulario</button>
         <button type="button" class="cfg-mode-btn" id="cfg-btn-raw">Texto plano</button>
         <span class="cfg-mode-hint" id="cfg-mode-hint"></span>
+        <span class="cfg-form-tools" id="cfg-form-tools">
+          <input type="search" id="cfg-field-filter" class="cfg-field-filter" aria-label="Filtrar campos" placeholder="Filtrar campos…">
+          <label class="cfg-only-modified" id="cfg-only-modified-label"><input type="checkbox" id="cfg-only-modified"> Solo cambiados</label>
+        </span>
       </div>
+      <div class="editor-notes" id="editor-notes"></div>
+      <div class="editor-alert" id="editor-alert" aria-live="polite"></div>
       <div id="cfg-form-view" class="cfg-form-view">
         <div class="cfg-form" id="cfg-form-content"></div>
       </div>
@@ -54,6 +60,7 @@
       <div class="modal-footer-actions">
         <button type="button" class="btn-danger" id="modal-kjs-delete-btn" style="display:none">Borrar</button>
         <button type="button" class="btn-secondary" id="modal-kjs-move-btn" style="display:none">Mover o renombrar</button>
+        <button type="button" class="btn-secondary" id="modal-undo-btn" style="display:none" title="Vuelve a dejar el archivo como estaba antes de tu último guardado">Deshacer último guardado</button>
         <button type="button" class="btn-secondary" id="modal-close-btn2">Cerrar</button>
         <button type="button" id="modal-save-btn">Guardar cambios</button>
       </div>

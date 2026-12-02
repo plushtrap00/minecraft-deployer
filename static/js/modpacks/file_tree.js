@@ -4,14 +4,33 @@
 // del scroll solo obligaba a ir pasando páginas.
 
 // -- Config de mods -----------------------------------------------------------
+// Además de config/, la config del mundo activo (serverconfig/, que en Forge
+// manda sobre config/) y las plantillas para mundos nuevos (defaultconfigs/)
+// salen como grupos propios: claves «@serverconfig» y «@defaultconfigs».
+var configRootsInfo = {};
+var configTags = {};
+var CONFIG_ROOT_KEYS = { '@serverconfig': 'serverconfig', '@defaultconfigs': 'defaultconfigs' };
+
 function loadModConfigs() {
   document.getElementById('mod-tree').innerHTML = loadingHtml();
   apiFetch('/api/modpacks/' + encodeURIComponent(currentModpack) + '/configs')
     .then(function(response) { return response.json(); })
     .then(function(data) {
-      modConfigs = data.mods;
-      filteredModKeys = sortedKeys(modConfigs, null);
-      renderTree('mod');
+      modConfigs = Object.assign({}, data.mods);
+      configRootsInfo = data.roots || {};
+      configTags = data.tags || {};
+      Object.keys(CONFIG_ROOT_KEYS).forEach(function(key) {
+        var info = configRootsInfo[CONFIG_ROOT_KEYS[key]];
+        if (info && info.files.length) {
+          modConfigs[key] = info.files;
+        }
+      });
+      filteredModKeys = sortedKeys(modConfigs, activeModFilter || null);
+      if (contentSearchActive()) {
+        runContentSearch();
+      } else {
+        renderTree('mod');
+      }
     })
     .catch(function() {
       document.getElementById('mod-tree').innerHTML =
@@ -19,11 +38,105 @@ function loadModConfigs() {
     });
 }
 
+function configGroupLabel(key) {
+  if (key === '__root__') {
+    return t('Raíz de config');
+  }
+  if (key === '@serverconfig') {
+    return t('Config del mundo activo ({path})', { path: configRootsInfo.serverconfig.label });
+  }
+  if (key === '@defaultconfigs') {
+    return t('Plantillas para mundos nuevos (defaultconfigs)');
+  }
+  return key;
+}
+
 document.getElementById('mod-search').addEventListener('input', function() {
   activeModFilter = this.value;
+  if (contentSearchActive()) {
+    scheduleContentSearch();
+    return;
+  }
   filteredModKeys = sortedKeys(modConfigs, this.value);
   renderTree('mod');
 });
+
+// -- Buscar dentro de los archivos de config ----------------------------------
+var contentSearchTimer = null;
+var contentSearchSeq = 0;
+
+function contentSearchActive() {
+  return document.getElementById('mod-search-content').checked && activeModFilter.trim().length >= 2;
+}
+
+document.getElementById('mod-search-content').addEventListener('change', function() {
+  if (contentSearchActive()) {
+    runContentSearch();
+  } else {
+    filteredModKeys = sortedKeys(modConfigs, activeModFilter);
+    renderTree('mod');
+  }
+});
+
+function scheduleContentSearch() {
+  clearTimeout(contentSearchTimer);
+  contentSearchTimer = setTimeout(runContentSearch, 350);
+}
+
+function highlightMatch(text, query) {
+  var index = text.toLowerCase().indexOf(query.toLowerCase());
+  if (index === -1) {
+    return escHtml(text);
+  }
+  return escHtml(text.substring(0, index)) + '<mark class="hl">' + escHtml(text.substring(index, index + query.length))
+    + '</mark>' + escHtml(text.substring(index + query.length));
+}
+
+function runContentSearch() {
+  var query = activeModFilter.trim();
+  var tree = document.getElementById('mod-tree');
+  var count = document.getElementById('mod-tree-count');
+  var seq = ++contentSearchSeq;
+  tree.innerHTML = loadingHtml();
+  apiJson('/api/modpacks/' + encodeURIComponent(currentModpack) + '/configs/search?q=' + encodeURIComponent(query))
+    .then(function(result) {
+      if (seq !== contentSearchSeq) {
+        return;
+      }
+      if (!result.ok) {
+        tree.innerHTML = '<p class="empty-msg error-msg pad-m">' + escHtml(result.data.detail || t('No se pudo buscar')) + '</p>';
+        return;
+      }
+      var matches = result.data.matches;
+      count.style.display = '';
+      if (result.data.truncated) {
+        count.textContent = t('Más de {n} coincidencias: afina la búsqueda', { n: matches.length });
+      } else {
+        count.textContent = matches.length === 1 ? t('1 coincidencia') : t('{n} coincidencias', { n: matches.length });
+      }
+      if (!matches.length) {
+        tree.innerHTML = '<p class="empty-msg pad-m">' + t('Sin resultados') + '</p>';
+        return;
+      }
+      var html = '';
+      var lastFile = null;
+      matches.forEach(function(match) {
+        var fileKey = match.root + ':' + match.path;
+        if (fileKey !== lastFile) {
+          if (lastFile !== null) {
+            html += '</div>';
+          }
+          var prefix = match.root === 'config' ? '' : (configRootsInfo[match.root] ? configRootsInfo[match.root].label : match.root) + '/';
+          html += '<div class="cfg-search-file"><div class="cfg-search-path">' + escHtml(prefix + match.path) + '</div>';
+          lastFile = fileKey;
+        }
+        html += '<div class="mod-file-item cfg-search-hit" data-type="cfg" data-root="' + escHtml(match.root) + '"'
+          + ' data-path="' + escHtml(match.path) + '" data-line="' + match.line + '">'
+          + '<span class="cfg-search-line">' + match.line + '</span>' + highlightMatch(match.text, query) + '</div>';
+      });
+      tree.innerHTML = html + '</div>';
+    });
+}
 
 
 // -- KubeJS -------------------------------------------------------------------
@@ -61,20 +174,20 @@ document.getElementById('kubejs-search').addEventListener('input', function() {
 var activeModFilter = '';
 var activeKjsFilter = '';
 
+// Orden: la raíz, la config del mundo activo, las plantillas y después los mods.
+function treeKeyRank(key) {
+  var special = ['__root__', '@serverconfig', '@defaultconfigs'].indexOf(key);
+  return special === -1 ? 3 : special;
+}
+
 function sortedKeys(data, filter) {
   var keys = Object.keys(data).sort(function(a, b) {
-    if (a === '__root__') {
-      return -1;
-    }
-    if (b === '__root__') {
-      return 1;
-    }
-    return a.localeCompare(b);
+    return treeKeyRank(a) - treeKeyRank(b) || a.localeCompare(b);
   });
   if (filter) {
     var filterLower = filter.toLowerCase();
     keys = keys.filter(function(key) {
-      if (key === '__root__') {
+      if (treeKeyRank(key) < 3) {
         return data[key].some(function(filename) { return filename.toLowerCase().indexOf(filterLower) !== -1; });
       }
       return key.toLowerCase().indexOf(filterLower) !== -1
@@ -89,7 +202,7 @@ function getFilteredFiles(files, groupKey, filter) {
     return files;
   }
   var filterLower = filter.toLowerCase();
-  if (groupKey !== '__root__' && groupKey.toLowerCase().indexOf(filterLower) !== -1) {
+  if (treeKeyRank(groupKey) === 3 && groupKey.toLowerCase().indexOf(filterLower) !== -1) {
     return files;
   }
   return files.filter(function(filename) { return filename.toLowerCase().indexOf(filterLower) !== -1; });
@@ -125,7 +238,7 @@ function renderTree(which) {
     count.textContent = treeCountText(countTreeFiles(data, keys, filter, getFilteredFiles),
       countTreeFiles(data, Object.keys(data), '', getFilteredFiles), 'archivo', 'archivos', hasFilter);
   } else {
-    var notRoot = function(key) { return key !== '__root__'; };
+    var notRoot = function(key) { return treeKeyRank(key) === 3; };
     count.textContent = treeCountText(keys.filter(notRoot).length,
       Object.keys(data).filter(notRoot).length, 'mod', 'mods', hasFilter);
   }
@@ -136,12 +249,8 @@ function renderTree(which) {
   }
   var html = '';
   keys.forEach(function(key) {
-    var label;
-    if (key === '__root__') {
-      label = isKjs ? t('Raíz de kubejs') : t('Raíz de config');
-    } else {
-      label = key;
-    }
+    var label = isKjs ? (key === '__root__' ? t('Raíz de kubejs') : key) : configGroupLabel(key);
+    var root = isKjs ? '' : (CONFIG_ROOT_KEYS[key] || 'config');
     var allFiles = data[key];
     var files = getFilteredFiles(allFiles, key, filter);
     var openClass = hasFilter ? ' open' : '';
@@ -164,8 +273,21 @@ function renderTree(which) {
             + escHtml(fname.substring(matchIndex + filter.length));
         }
       }
-      html += '<div class="' + itemClass + '" data-path="' + escHtml(filePath) + '" data-type="' + (isKjs ? 'kjs' : 'cfg') + '">'
-        + display + '</div>';
+      var tags = isKjs ? [] : (configTags[root + ':' + filePath] || []);
+      var badges = '';
+      if (tags.indexOf('client') !== -1) {
+        badges += '<span class="tree-badge" title="' + escHtml(t('Config de cliente: en el servidor no hace nada')) + '">' + t('cliente') + '</span>';
+      }
+      if (tags.indexOf('overridden') !== -1) {
+        badges += '<span class="tree-badge tree-badge-warn" title="' + escHtml(t('El mundo activo tiene su propia copia en serverconfig/, que es la que manda')) + '">' + t('anulado') + '</span>';
+      }
+      if (tags.indexOf('stub') !== -1) {
+        badges += '<span class="tree-badge" title="' + escHtml(t('Solo avisa de que la config se ha movido')) + '">' + t('movido') + '</span>';
+      }
+      var dim = tags.length > 0;
+      html += '<div class="' + itemClass + (dim ? ' is-dim' : '') + '" data-path="' + escHtml(filePath) + '" data-type="' + (isKjs ? 'kjs' : 'cfg') + '"'
+        + (isKjs ? '' : ' data-root="' + root + '"') + '>'
+        + '<span class="tree-file-name">' + display + '</span>' + badges + '</div>';
     });
     html += '</div></div>';
   });

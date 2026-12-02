@@ -3,10 +3,13 @@
   <div class="card">
     <div class="info-box">Configuración de los mods instalados. Los cambios se aplican al reiniciar el servidor.</div>
     <div class="config-sidebar">
-      <div class="config-search"><input type="text" id="mod-search" aria-label="Buscar mod" placeholder="Buscar mod…"></div>
+      <div class="config-search">
+        <input type="text" id="mod-search" aria-label="Buscar mod" placeholder="Buscar mod…">
+        <label class="config-search-content"><input type="checkbox" id="mod-search-content"> Buscar también dentro de los archivos</label>
+      </div>
       <div class="mod-tree-body" id="mod-tree"><div class="pad-m"><div class="skeleton-rows" role="status" aria-label="Cargando"><div></div><div></div><div></div></div></div></div>
       <div class="tree-count" id="mod-tree-count" aria-live="polite" style="display:none"></div>
     </div>
-    <p class="hint mt-m">Haz clic en cualquier archivo para editarlo en el editor</p>
+    <p class="hint mt-m">Haz clic en cualquier archivo para editarlo. Los atenuados son de cliente (en el servidor no hacen nada) o solo avisan de que la config se ha movido.</p>
   </div>
 </div>

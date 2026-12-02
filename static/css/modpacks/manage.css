@@ -454,12 +454,14 @@
 
 .cfg-field-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: 8px;
   margin-bottom: 4px;
 }
 
 .cfg-field-key {
+  overflow-wrap: anywhere;
   font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--text);
@@ -509,6 +511,215 @@
   font-size: var(--fs-sm);
   min-height: 60px;
   resize: vertical;
+}
+
+/* Filtro de campos y «Solo cambiados», a la derecha de la barra del editor. */
+.cfg-form-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.cfg-field-filter {
+  width: 180px;
+  padding: 4px 8px;
+  font-size: var(--fs-sm);
+}
+
+.cfg-only-modified,
+.config-search-content {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.config-search-content {
+  margin-top: 8px;
+}
+
+.config-search .config-search-content input {
+  width: auto;
+}
+
+/* Avisos del archivo abierto (cliente, anulado...) y errores al guardar. */
+.editor-notes:not(:empty),
+.editor-alert:not(:empty) {
+  padding: 10px 14px 0;
+  flex-shrink: 0;
+}
+
+.editor-alert:not(:empty) {
+  padding-bottom: 4px;
+}
+
+.editor-alert-technical {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  opacity: .8;
+  margin-top: 4px;
+  word-break: break-word;
+}
+
+.editor-alert-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.cfg-badge {
+  font-size: var(--fs-2xs);
+  color: var(--yellow);
+  border: 1px solid rgba(var(--yellow-rgb), .4);
+  border-radius: var(--radius-tag);
+  padding: 1px 5px;
+}
+
+.cfg-badge-changed {
+  color: var(--accent);
+  border-color: rgba(var(--accent-rgb), .5);
+}
+
+.cfg-reset {
+  margin-left: auto;
+  padding: 1px 8px;
+  font-size: var(--fs-xs);
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+
+.cfg-reset:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+.cfg-field {
+  border-left: 2px solid transparent;
+  padding-left: 10px;
+  margin-left: -12px;
+  transition: border-color .2s, background-color .4s;
+}
+
+.cfg-field.is-changed {
+  border-left-color: var(--accent);
+}
+
+.cfg-field.is-flash {
+  background: rgba(var(--yellow-rgb), .12);
+}
+
+.cfg-field-error {
+  font-size: var(--fs-xs);
+  color: var(--red);
+  margin-top: 4px;
+}
+
+.cfg-input-num {
+  font-family: var(--font-mono);
+}
+
+.cfg-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 480px;
+  max-height: 260px;
+  overflow-y: auto;
+  margin-bottom: 6px;
+}
+
+.cfg-list-row {
+  display: flex;
+  gap: 4px;
+}
+
+.cfg-list-item {
+  flex: 1;
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  padding: 4px 8px;
+}
+
+.cfg-list-remove {
+  padding: 2px 6px;
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+
+.cfg-list-remove:hover {
+  color: var(--red);
+  border-color: rgba(var(--red-rgb), .5);
+}
+
+.cfg-list-empty {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+  font-style: italic;
+}
+
+/* Árbol de config: archivos de cliente o que no mandan, atenuados y con etiqueta. */
+.cfg-file-item,
+.cfg-search-hit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tree-file-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mod-file-item.is-dim .tree-file-name {
+  opacity: .55;
+}
+
+.tree-badge {
+  flex-shrink: 0;
+  font-size: var(--fs-2xs);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-tag);
+  padding: 0 4px;
+}
+
+.tree-badge-warn {
+  color: var(--yellow);
+  border-color: rgba(var(--yellow-rgb), .4);
+}
+
+/* Resultados de «Buscar también dentro de los archivos». */
+.cfg-search-file + .cfg-search-file {
+  border-top: 1px solid var(--border);
+}
+
+.cfg-search-path {
+  padding: 8px 12px 4px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--text);
+  word-break: break-all;
+}
+
+.cfg-search-hit {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  padding-left: 12px;
+}
+
+.cfg-search-line {
+  flex-shrink: 0;
+  min-width: 34px;
+  text-align: right;
+  color: var(--muted);
+  opacity: .7;
 }
 
 .props-section {
@@ -811,4 +1022,34 @@
   margin: 12px 0 0;
   font-size: .8rem;
   color: var(--muted);
+}
+
+/* Editor en pantallas estrechas: la barra y los botones del pie bajan de
+   línea en vez de salirse (con «Deshacer último guardado» ya no cabían). */
+@media (max-width: 600px) {
+  .cfg-toolbar {
+    flex-wrap: wrap;
+  }
+
+  .cfg-form-tools {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .cfg-field-filter {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+  }
+
+  #editor-modal .modal-footer {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  #editor-modal .modal-footer-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    width: 100%;
+  }
 }

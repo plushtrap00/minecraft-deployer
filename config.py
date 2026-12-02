@@ -23,7 +23,7 @@ CURSEFORGE_API_KEY = os.environ.get("CURSEFORGE_API_KEY", "")
 TEMP_DIR = Path("uploads_temp")
 TEMP_DIR.mkdir(exist_ok=True)
 
-CONFIG_EXTENSIONS = {".toml", ".cfg", ".json", ".yaml", ".yml", ".properties"}
+CONFIG_EXTENSIONS = {".toml", ".cfg", ".json", ".json5", ".jsonc", ".snbt", ".yaml", ".yml", ".properties", ".ini", ".txt"}
 
 # MAX_LOG_LINES, LOG_CRASH_RETENTION_COUNT, GRACEFUL_STOP_TIMEOUT_SECONDS y el
 # resto de números de ajuste (timeouts, tamaños de caché...) viven en

@@ -19,6 +19,8 @@ from routes.mods import mods
 
 from routes.worlds import worlds
 
+from services.modpacks import config_files, modpack
+
 HOSTILE = ["../server.properties", "../../secreto.txt", "config/../../secreto.txt", "/etc/passwd"]
 
 
@@ -37,7 +39,7 @@ class PathSafetyTests(unittest.TestCase):
         (self.pack / "mods" / "lithium.jar").write_bytes(b"jar")
         (self.root.parent / "secreto.txt").write_text("no tocar", encoding="utf-8")
         (self.root / ".global").mkdir()
-        for module in (deps, mod_files, mods, worlds):
+        for module in (deps, mod_files, mods, worlds, config_files, modpack):
             patcher = mock.patch.object(module, "DEFAULT_SERVERS_PATH", self.root)
             patcher.start()
             self.addCleanup(patcher.stop)

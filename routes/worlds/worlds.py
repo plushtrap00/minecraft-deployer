@@ -12,8 +12,10 @@ Rutas:
 - DELETE    /api/modpacks/{modpack}/worlds/{world_name}
 - GET       /api/modpacks/{modpack}/world-files
 - GET/POST  /api/modpacks/{modpack}/world-file
+- POST      /api/modpacks/{modpack}/world-file/undo
 """
 import re
+from typing import Annotated
 import shutil
 import asyncio
 from pathlib import Path
@@ -29,7 +31,7 @@ from services.modpacks.modpack import (
 from services.app.busy import BusyGuard
 
 from routes.deps import valid_modpack, modpack_path, attachment_headers, world_path, file_inside
-from services.app.secure_files import atomic_write_text
+from routes.modpacks.editor_common import editor_payload, save_response, undo_response
 from services.app.uploads import save_upload
 
 
@@ -238,18 +240,29 @@ def get_world_file(modpack: str, world_name: str, path: str):
     if not world_dir.exists():
         raise HTTPException(status_code=404, detail="El mundo no existe")
     full_path = file_inside(world_dir, path)
-    return JSONResponse({"content": full_path.read_text(encoding="utf-8", errors="replace"), "path": path})
+    return JSONResponse(editor_payload(modpack, "world/" + world_name, path, full_path))
 
 
 @router.post("/{modpack}/world-file")
-def save_world_file(modpack: str, world_name: str = Form(...), path: str = Form(...), content: str = Form(...)):
+def save_world_file(modpack: str, world_name: str = Form(...), path: str = Form(...),
+                    content: Annotated[str | None, Form()] = None, changes: Annotated[str | None, Form()] = None,
+                    mtime: Annotated[str, Form()] = "", force: Annotated[bool, Form()] = False):
     base = modpack_path(modpack)
     world_dir = world_path(base, world_name)
     if not world_dir.exists():
         raise HTTPException(status_code=404, detail="El mundo no existe")
     full_path = file_inside(world_dir, path)
-    atomic_write_text(full_path, content)
-    return JSONResponse({"success": True})
+    return save_response(modpack, "world/" + world_name, path, full_path, content, changes, mtime, force)
+
+
+@router.post("/{modpack}/world-file/undo")
+def undo_world_file(modpack: str, world_name: str = Form(...), path: str = Form(...)):
+    base = modpack_path(modpack)
+    world_dir = world_path(base, world_name)
+    if not world_dir.exists():
+        raise HTTPException(status_code=404, detail="El mundo no existe")
+    full_path = file_inside(world_dir, path)
+    return undo_response(modpack, "world/" + world_name, path, full_path)
 
 
 @router.delete("/{modpack}/worlds/{world_name}")

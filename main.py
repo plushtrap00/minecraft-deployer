@@ -33,7 +33,7 @@ load_dotenv(_ENV_PATH, override=True)
 
 from routes.app.system import router as system_router
 from routes.modpacks.modpacks import router as modpacks_router, upload_router
-from routes.modpacks.mod_files import router as mod_files_router
+from routes.modpacks.mod_files import router as mod_files_router, format_router as config_format_router
 from routes.mods.mods import router as mods_router
 from routes.worlds.worlds import router as worlds_router
 from routes.modpacks.logs import router as logs_router
@@ -186,6 +186,7 @@ app.include_router(config_admin_router)
 app.include_router(system_router)
 app.include_router(modpacks_router)
 app.include_router(mod_files_router)
+app.include_router(config_format_router)
 app.include_router(mods_router)
 app.include_router(worlds_router)
 app.include_router(logs_router)

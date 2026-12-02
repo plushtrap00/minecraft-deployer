@@ -217,6 +217,9 @@ async def delete_modpack(modpack: str):
 
     with BusyGuard(f"borrando modpack '{modpack}'"):
         await asyncio.to_thread(shutil.rmtree, base)
+    # Las copias de «deshacer» de sus archivos de config ya no sirven.
+    from services.modpacks.config_files import forget_history
+    forget_history(modpack)
     return JSONResponse({"success": True})
 # ── Versión y mods ─────────────────────────────────────────────────────────────
 @router.get("/{modpack}/version")

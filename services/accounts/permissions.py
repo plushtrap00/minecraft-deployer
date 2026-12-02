@@ -31,6 +31,9 @@ LIMITED_SAFE = {
     ("POST", "/api/auth/language"),
     ("POST", "/api/auth/logout"),
     ("POST", "/api/server/metrics/refresh"),
+    # Pasar el editor de formulario a texto y al revés: no tocan ningún archivo.
+    ("POST", "/api/config-format/parse"),
+    ("POST", "/api/config-format/apply"),
 }
 
 LIMITED_DENIED_MESSAGE = ("Tu cuenta es limitada: puedes mirarlo todo, pero solo encender, parar y "

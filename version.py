@@ -6,6 +6,16 @@ documentación de la API. Cada commit sube la versión (2.A.B, cada cifra de 0
 a 9: después de 2.0.9 va 2.1.0) y se etiqueta con `git tag v<versión>`.
 
 Historial resumido:
+- 3.3.6 (2026-12-02): el editor de config de mods entiende de verdad
+  cada formato (TOML, .cfg de Forge, JSON/JSON5, SNBT de FTB, .properties
+  e .ini): el formulario muestra descripción, valor por defecto, rango y
+  opciones de cada campo, marca los que no están por defecto y permite
+  restablecerlos, filtrar campos y editar listas. Al guardar solo cambia
+  el valor tocado, comprueba que el archivo no queda roto, avisa si el
+  propio mod lo cambió mientras lo editabas y guarda una copia para
+  «Deshacer último guardado». El árbol añade la config del mundo activo
+  (serverconfig) y las plantillas (defaultconfigs), marca la config de
+  cliente y la anulada, y puede buscar dentro de todos los archivos.
 - 3.3.5 (2026-11-30): el dragón del End y el wither de la escena se
   redibujan con estilo Minecraft, todo a base de bloques: el dragón bate
   unas alas articuladas en cuatro tiempos y el wither mueve sus cabezas
@@ -266,4 +276,4 @@ Historial resumido:
   otros usuarios.
 - 1.x: todo lo anterior (sin numerar).
 """
-APP_VERSION = "3.3.5"
+APP_VERSION = "3.3.6"
