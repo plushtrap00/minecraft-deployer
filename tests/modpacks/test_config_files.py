@@ -100,7 +100,7 @@ class ConfigFilesTests(unittest.TestCase):
 
     def test_out_of_range_and_broken_text_are_refused(self):
         target = self.pack / "config" / "mod-server.toml"
-        before = target.read_text(encoding="utf-8", newline="\n")
+        before = target.read_text(encoding="utf-8")
         field = self.body(mod_files.get_config_file("pack", "mod-server.toml"))["form"]["sections"][0]["fields"][0]
         response = self.save(changes=json.dumps({field["id"]: "11"}))
         self.assertEqual(response.status_code, 400)

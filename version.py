@@ -6,6 +6,8 @@ documentación de la API. Cada commit sube la versión (2.A.B, cada cifra de 0
 a 9: después de 2.0.9 va 2.1.0) y se etiqueta con `git tag v<versión>`.
 
 Historial resumido:
+- 3.3.7 (2026-12-02): por dentro: un test del editor de config ya pasa
+  también con Python 3.10, sin cambios para ti.
 - 3.3.6 (2026-12-02): el editor de config de mods entiende de verdad
   cada formato (TOML, .cfg de Forge, JSON/JSON5, SNBT de FTB, .properties
   e .ini): el formulario muestra descripción, valor por defecto, rango y
@@ -276,4 +278,4 @@ Historial resumido:
   otros usuarios.
 - 1.x: todo lo anterior (sin numerar).
 """
-APP_VERSION = "3.3.6"
+APP_VERSION = "3.3.7"
