@@ -184,8 +184,26 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual(data["servers"], ["a", "b"])
         self.assertIsNone(data["modpack"])
         self.assertIn(data["lang"], ("es", "en"))
+        self.assertEqual(data["theme"]["id"], phonebox.DEFAULT_THEME)
         # Lo que viaja no puede llevar rutas del disco.
         self.assertNotIn("/", json.dumps({k: v for k, v in data.items() if k != "console"}))
+
+    def test_themes_come_from_the_panel_css(self):
+        themes = phonebox.themes()
+        self.assertEqual(list(themes)[0], phonebox.DEFAULT_THEME)
+        self.assertTrue({"surface", "nether", "end"} <= set(themes))
+        for theme_id, colors in themes.items():
+            with self.subTest(theme=theme_id):
+                self.assertEqual(set(colors), set(phonebox._FALLBACK_THEME))
+                for color in colors.values():
+                    self.assertRegex(color, r"^#[0-9a-fA-F]{3,8}$")
+        # Cada tema cambia el fondo y el acento; lo que no cambia sale del de siempre.
+        self.assertNotEqual(themes["nether"]["bg"], themes[phonebox.DEFAULT_THEME]["bg"])
+        self.assertEqual(themes["nether"]["green"], themes[phonebox.DEFAULT_THEME]["green"])
+
+    def test_unknown_theme_falls_back(self):
+        self.assertEqual(phonebox.theme_payload("no-existe")["id"], phonebox.DEFAULT_THEME)
+        self.assertEqual(phonebox.theme_payload("end")["colors"], phonebox.themes()["end"])
 
     def test_push_target(self):
         self.assertEqual(phonebox.push_target(settings()), ("192.168.1.36", 8766))
@@ -331,6 +349,28 @@ class ConfigTests(unittest.TestCase):
                 self.save(**fields)
             self.assertEqual(ctx.exception.status_code, 400)
         self.assertNotIn("PHONEBOX_URL", self.stored())
+
+    def save_theme(self, theme):
+        return asyncio.run(self.admin.save_phonebox_theme(mock.Mock(), self.admin.PhoneBoxThemeBody(theme=theme)))
+
+    def test_theme_is_saved_and_returned(self):
+        data = json.loads(self.admin.get_phonebox(mock.Mock()).body)
+        self.assertEqual(data["theme"], phonebox.DEFAULT_THEME)
+        self.assertIn("nether", data["themes"])
+        self.save_theme("nether")
+        self.assertEqual(self.stored()["PHONEBOX_THEME"], "nether")
+        self.assertEqual(json.loads(self.admin.get_phonebox(mock.Mock()).body)["theme"], "nether")
+        # Guardar Configuración → Móvil no lo toca, y la prueba usa el guardado.
+        self.save(clear=["action_key"])
+        self.assertEqual(self.stored()["PHONEBOX_THEME"], "nether")
+        self.assertEqual(self.admin._clean_phonebox(self.admin.PhoneBoxBody())["theme"], "nether")
+
+    def test_unknown_theme_is_refused(self):
+        for theme in ("no-existe", "", "nether\nPHONEBOX_TOKEN=x"):
+            with self.subTest(theme=theme), self.assertRaises(HTTPException) as ctx:
+                self.save_theme(theme)
+            self.assertEqual(ctx.exception.status_code, 400)
+        self.assertNotIn("PHONEBOX_THEME", self.stored())
 
 
 if __name__ == "__main__":

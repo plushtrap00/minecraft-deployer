@@ -73,6 +73,11 @@ pasar por PhoneBox.
 Añade un widget **HTML personalizado** a una página (12 × 6 para que quepa la consola) y pega `widget.html` entero en
 su campo HTML.
 
+Los colores son los de uno de los temas del panel (Amatista, Superficie, Nether o End). Se eligen en
+**Apariencia → PhoneBox** (solo admin, y solo aparece con PhoneBox configurado). Valen para toda la instalación y
+el widget los cambia solo en unos segundos, sin volver a pegarlo. Si el widget es bajito, los servidores salen en
+fichas compactas.
+
 ## Si algo no va
 
 - **«Sin datos del Deployer»**: mira el log del panel (`journalctl -u minecraft-deployer`): sale

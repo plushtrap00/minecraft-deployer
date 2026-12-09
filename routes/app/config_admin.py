@@ -27,6 +27,7 @@ Rutas:
 - POST /api/admin/phonebox              → guardarlo (se aplica al momento, sin reiniciar)
 - POST /api/admin/phonebox/test         → mandar el estado una vez con lo escrito (aunque no esté guardado)
 - POST /api/admin/phonebox/fingerprint  → leer la huella del certificado que presenta PhoneBox
+- POST /api/admin/phonebox/theme        → tema del widget (Apariencia → PhoneBox), para toda la instalación
 """
 import asyncio
 import re
@@ -325,6 +326,8 @@ def get_phonebox(request: Request):
         "secrets_set": {field: bool(settings[field]) for field in _PHONEBOX_SECRET_FIELDS},
         "status": phonebox.status(),
         "sending": phonebox.push_target(settings) is not None,
+        "theme": phonebox.theme_payload(settings["theme"])["id"],
+        "themes": list(phonebox.themes()),
     })
 
 
@@ -362,6 +365,8 @@ def _clean_phonebox(body: PhoneBoxBody) -> dict:
         raise HTTPException(status_code=400, detail="Para mandar el estado al móvil hacen falta la dirección, la huella y la clave de webhooks")
     if values["action_key"] and not _ACTION_KEY_RE.match(values["action_key"]):
         raise HTTPException(status_code=400, detail="La clave para encender y parar tiene que tener al menos 16 letras, números, - o _")
+    # La prueba se ve con el tema elegido en Apariencia (no está en este formulario).
+    values["theme"] = stored["theme"]
     return values
 
 
@@ -402,3 +407,22 @@ async def phonebox_fingerprint(request: Request, body: PhoneBoxUrlBody):
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     return JSONResponse({"fingerprint": fingerprint})
+
+
+class PhoneBoxThemeBody(BaseModel):
+    theme: str = ""
+
+
+@router.post("/phonebox/theme")
+async def save_phonebox_theme(request: Request, body: PhoneBoxThemeBody):
+    _require_admin(request)
+    theme = body.theme.strip()
+    if theme not in phonebox.themes():
+        raise HTTPException(status_code=400, detail="Ese tema no existe")
+    try:
+        await asyncio.to_thread(set_key, str(_ENV_PATH), "PHONEBOX_THEME", theme, quote_mode="never")
+    except OSError as e:
+        print(f"[config-admin] No se pudo escribir {_ENV_PATH}: {e}", flush=True)
+        raise HTTPException(status_code=500, detail="No se pudo guardar en .env: el archivo no se puede escribir")
+    phonebox.wake()
+    return JSONResponse({"success": True, "theme": theme})

@@ -6,6 +6,12 @@ documentación de la API. Cada commit sube la versión (2.A.B, cada cifra de 0
 a 9: después de 2.0.9 va 2.1.0) y se etiqueta con `git tag v<versión>`.
 
 Historial resumido:
+- 3.4.1 (2026-12-09): widget de PhoneBox nuevo: cada servidor en su ficha con
+  su bloque de colores, barras de TPS y RAM, caras de los jugadores y consola
+  con colores. Sus colores son los de un tema del panel y se eligen en
+  Apariencia → PhoneBox (solo admin y con PhoneBox configurado), para toda la
+  instalación; cambian solos en el móvil. Vuelve a pegar
+  extras/phonebox/widget.html en PhoneBox una vez.
 - 3.4.0 (2026-12-09): el widget de PhoneBox entiende cómo guarda PhoneBox
   los valores y ya enseña el servidor en vez de quedarse en «Sin datos del
   Deployer». Si ya lo habías pegado en PhoneBox, vuelve a pegar
@@ -294,4 +300,4 @@ Historial resumido:
   otros usuarios.
 - 1.x: todo lo anterior (sin numerar).
 """
-APP_VERSION = "3.4.0"
+APP_VERSION = "3.4.1"

@@ -73,21 +73,68 @@ function applyTheme(id) {
   } else {
     document.documentElement.setAttribute('data-theme', id);
   }
-  document.querySelectorAll('.theme-option').forEach(function(option) {
+  markThemeOption('theme-grid', id);
+}
+
+function markThemeOption(gridId, id) {
+  document.querySelectorAll('#' + gridId + ' .theme-option').forEach(function(option) {
     option.setAttribute('aria-checked', option.dataset.themeId === id ? 'true' : 'false');
   });
 }
 
-function renderThemeOptions() {
-  var current = readPref('theme', 'amethyst');
-  document.getElementById('theme-grid').innerHTML = THEMES.map(function(theme) {
-    return '<button type="button" class="theme-option lift" role="radio" data-theme-id="' + theme.id + '"'
+function themeOptionsHtml(themes, current) {
+  return themes.map(function(theme) {
+    return '<button type="button" class="theme-option lift" role="radio" data-theme-id="' + escHtml(theme.id) + '"'
       + ' aria-checked="' + (theme.id === current ? 'true' : 'false') + '">'
       + '<span class="theme-swatch" aria-hidden="true">'
       + theme.swatch.map(function(color) { return '<span style="background:' + color + '"></span>'; }).join('')
       + '</span><span class="theme-name">' + escHtml(t(theme.name)) + '</span></button>';
   }).join('');
 }
+
+function renderThemeOptions() {
+  document.getElementById('theme-grid').innerHTML = themeOptionsHtml(THEMES, readPref('theme', 'amethyst'));
+}
+
+// -- Tema del widget de PhoneBox -------------------------------------------------
+// Para toda la instalación (va en el .env, no en el navegador): solo lo ve
+// un admin y solo si PhoneBox está configurado. Los temas son los mismos del
+// panel; el servidor los lee de themes.css y se los manda al widget.
+function renderPhoneBoxThemeOptions() {
+  var block = document.getElementById('phonebox-theme-block');
+  block.hidden = true;
+  if (currentRole !== 'admin') {
+    return;
+  }
+  apiJson('/api/admin/phonebox').then(function(result) {
+    if (!result.ok || !result.data.sending) {
+      return;
+    }
+    var available = result.data.themes || [];
+    var themes = THEMES.filter(function(theme) { return available.indexOf(theme.id) !== -1; });
+    document.getElementById('phonebox-theme-grid').innerHTML = themeOptionsHtml(themes, result.data.theme);
+    block.hidden = !themes.length;
+  });
+}
+
+document.getElementById('phonebox-theme-grid').addEventListener('click', function(event) {
+  var option = event.target.closest('.theme-option');
+  if (!option || option.getAttribute('aria-checked') === 'true') {
+    return;
+  }
+  var previous = this.querySelector('.theme-option[aria-checked="true"]');
+  markThemeOption('phonebox-theme-grid', option.dataset.themeId);
+  apiJson('/api/admin/phonebox/theme', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ theme: option.dataset.themeId })
+  }).then(function(result) {
+    if (!result.ok) {
+      markThemeOption('phonebox-theme-grid', previous ? previous.dataset.themeId : '');
+      showToast(t('No se pudo cambiar el tema del móvil.'), 'error');
+    }
+  });
+});
 
 document.getElementById('theme-grid').addEventListener('click', function(event) {
   var option = event.target.closest('.theme-option');
@@ -106,7 +153,10 @@ document.getElementById('theme-grid').addEventListener('click', function(event) 
 var themeChanges = [];
 
 // Flechas para moverse entre temas, como en cualquier grupo de opciones.
-document.getElementById('theme-grid').addEventListener('keydown', function(event) {
+['theme-grid', 'phonebox-theme-grid'].forEach(function(gridId) {
+  document.getElementById(gridId).addEventListener('keydown', moveBetweenThemes);
+});
+function moveBetweenThemes(event) {
   var keys = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
   if (!keys[event.key]) {
     return;
@@ -117,12 +167,13 @@ document.getElementById('theme-grid').addEventListener('keydown', function(event
   var next = options[(index + keys[event.key] + options.length) % options.length];
   next.focus();
   next.click();
-});
+}
 
 // -- Diálogo de Apariencia -----------------------------------------------------
 function openAppearance() {
   renderLangOptions();
   renderThemeOptions();
+  renderPhoneBoxThemeOptions();
   applySoundToggle();
   renderAchievementList();
   document.getElementById('appearance-modal').classList.add('show');

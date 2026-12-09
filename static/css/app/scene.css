@@ -769,6 +769,15 @@ body {
   margin-bottom: 18px;
 }
 
+/* Tema del widget de PhoneBox (solo admin): la nota va pegada a su selector. */
+#phonebox-theme-grid {
+  margin-bottom: 6px;
+}
+
+#phonebox-theme-block .field-hint {
+  margin: 0 0 18px;
+}
+
 .theme-option {
   display: flex;
   flex-direction: column;

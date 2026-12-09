@@ -45,7 +45,28 @@ from services.server.metrics import mc_metrics
 
 _ENV_PATH = Path(__file__).resolve().parent.parent.parent / ".env"
 
-ENV_KEYS = ["PHONEBOX_URL", "PHONEBOX_FINGERPRINT", "PHONEBOX_TOKEN", "PHONEBOX_ACTION_KEY"]
+ENV_KEYS = ["PHONEBOX_URL", "PHONEBOX_FINGERPRINT", "PHONEBOX_TOKEN", "PHONEBOX_ACTION_KEY", "PHONEBOX_THEME"]
+
+# Temas del widget: los mismos del panel, leídos de sus CSS (base.css tiene el
+# de siempre, Amatista; themes.css, los demás). Así un tema nuevo del panel
+# llega también al móvil sin tocar el widget. Elegido en Apariencia → PhoneBox,
+# para toda la instalación (PHONEBOX_THEME).
+_CSS_DIR = _ENV_PATH.parent / "static" / "css" / "app"
+DEFAULT_THEME = "amethyst"
+# Token del panel → nombre en el widget.
+_THEME_TOKENS = {
+    "bg": "bg", "card": "card", "surface-raised": "raised", "border": "border", "border-strong": "border-strong",
+    "text": "text", "muted": "muted", "accent": "accent", "green": "green", "red": "red", "yellow": "yellow",
+    "console-bg": "console-bg", "console-text": "console-text",
+}
+_FALLBACK_THEME = {
+    "bg": "#18161c", "card": "#221f28", "raised": "#2b2733", "border": "#393342", "border-strong": "#4f475b",
+    "text": "#ece8f1", "muted": "#a49dae", "accent": "#b792f4", "green": "#74c46a", "red": "#f0646a",
+    "yellow": "#e8b54a", "console-bg": "#110f14", "console-text": "#d6d0de",
+}
+_CSS_BLOCK_RE = re.compile(r':root(?:\[data-theme="([a-z0-9-]+)"\])?\s*\{([^}]*)\}')
+_CSS_TOKEN_RE = re.compile(r"--([a-z0-9-]+)\s*:\s*(#[0-9a-fA-F]{3,8})\s*;")
+_themes_cache: tuple = (None, None)
 
 PUSH_KEY = "mc"
 INTERVAL_SECONDS = 2
@@ -96,7 +117,48 @@ def load_settings() -> dict:
         "fingerprint": normalize_fingerprint(get("PHONEBOX_FINGERPRINT")),
         "token": get("PHONEBOX_TOKEN"),
         "action_key": get("PHONEBOX_ACTION_KEY"),
+        "theme": get("PHONEBOX_THEME") or DEFAULT_THEME,
     }
+
+
+def themes() -> dict:
+    """{id: {color: #hex}} de cada tema del panel, leído de sus CSS (con caché hasta que cambien)."""
+    global _themes_cache
+    paths = [_CSS_DIR / "base.css", _CSS_DIR / "themes.css"]
+    try:
+        stamp = tuple(path.stat().st_mtime_ns for path in paths)
+    except OSError:
+        return {DEFAULT_THEME: dict(_FALLBACK_THEME)}
+    if _themes_cache[0] == stamp:
+        return _themes_cache[1]
+    base: dict = {}
+    overrides: dict = {}
+    for path in paths:
+        for theme_id, body in _CSS_BLOCK_RE.findall(path.read_text(encoding="utf-8")):
+            tokens = dict(_CSS_TOKEN_RE.findall(body))
+            if theme_id:
+                overrides.setdefault(theme_id, {}).update(tokens)
+            else:
+                base.update(tokens)
+
+    def pick(tokens: dict) -> dict:
+        colors = dict(_FALLBACK_THEME)
+        colors.update({name: tokens[token] for token, name in _THEME_TOKENS.items() if token in tokens})
+        return colors
+
+    result = {DEFAULT_THEME: pick(base)}
+    for theme_id, tokens in overrides.items():
+        result[theme_id] = pick({**base, **tokens})
+    _themes_cache = (stamp, result)
+    return result
+
+
+def theme_payload(theme_id: str | None) -> dict:
+    """El tema que se manda al widget (el de siempre si el guardado ya no existe)."""
+    available = themes()
+    if theme_id not in available:
+        theme_id = DEFAULT_THEME
+    return {"id": theme_id, "colors": available.get(theme_id, dict(_FALLBACK_THEME))}
 
 
 def parse_url(url: str) -> tuple[str, int] | None:
@@ -173,7 +235,7 @@ def server_state() -> str:
     return "running" if proc_module.mc_ready else "starting"
 
 
-def snapshot() -> dict:
+def snapshot(theme_id: str | None = None) -> dict:
     """Lo que se manda a PhoneBox. Sin rutas ni secretos: solo lo que se ve en el panel."""
     state = server_state()
     with proc_module.mc_output_lock:
@@ -190,6 +252,8 @@ def snapshot() -> dict:
         "servers": get_modpacks()[:MAX_SERVERS],
         # Idioma de los textos del widget (el mismo que los avisos de abajo).
         "lang": i18n.default_lang(),
+        # Colores del tema elegido en Apariencia → PhoneBox.
+        "theme": theme_payload(theme_id),
     }
     message = _current_message()
     if message:
@@ -292,7 +356,7 @@ def test_push(settings: dict) -> None:
         raise ValueError("Faltan la dirección, la huella o la clave de webhooks de PhoneBox")
     pusher = Pusher()
     try:
-        data = snapshot()
+        data = snapshot(settings.get("theme"))
         pusher.push(settings, data)
     except Exception as e:  # noqa: BLE001
         raise ValueError(describe_error(e, settings)) from e
@@ -341,7 +405,7 @@ def _run() -> None:
             _wake.clear()
             continue
         try:
-            data = snapshot()
+            data = snapshot(settings.get("theme"))
             body = json.dumps(data, sort_keys=True, ensure_ascii=False)
             if body != last_body or time.time() - last_sent >= REFRESH_SECONDS:
                 pusher.push(settings, data)

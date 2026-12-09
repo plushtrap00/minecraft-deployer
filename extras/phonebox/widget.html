@@ -4,52 +4,115 @@
   Lee el valor «mc» que manda el panel (services/app/phonebox.py) y usa dos
   atajos de PhoneBox: «mc-start» (con número: la posición del servidor en la
   lista) y «mc-stop». Ver extras/phonebox/README.md.
+
+  Los colores son los del tema elegido en el Deployer, en Apariencia → PhoneBox:
+  llegan con el estado, así que cambiar de tema no obliga a volver a pegarlo.
 -->
 <style>
+  :root {
+    --bg: #18161c; --card: #221f28; --raised: #2b2733; --border: #393342; --border-strong: #4f475b;
+    --text: #ece8f1; --muted: #a49dae; --accent: #b792f4; --accent-rgb: 183, 146, 244;
+    --green: #74c46a; --green-rgb: 116, 196, 106; --red: #f0646a; --red-rgb: 240, 100, 106;
+    --yellow: #e8b54a; --yellow-rgb: 232, 181, 74;
+    --console-bg: #110f14; --console-text: #d6d0de;
+    --font-ui: 'Plex Sans', 'Segoe UI', Roboto, system-ui, sans-serif;
+    --font-mono: 'Plex Mono', 'JetBrains Mono', 'Cascadia Mono', Consolas, monospace;
+    --font-display: 'Pixelify Sans', 'Plex Sans', 'Segoe UI', Roboto, system-ui, sans-serif;
+  }
   * { box-sizing: border-box; }
-  body { display: flex; flex-direction: column; height: 100%; padding: 8px; gap: 6px; font-size: 14px; }
-  .top { display: flex; align-items: center; gap: 8px; min-height: 30px; }
-  .title { font-weight: 700; font-size: 16px; flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  .badge { padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #374151; }
-  .badge.running { background: #14532d; color: #86efac; }
-  .badge.starting, .badge.stopping { background: #713f12; color: #fde68a; }
-  .badge.stopped { background: #374151; color: #d1d5db; }
-  .stats { color: #9ca3af; font-size: 12px; white-space: nowrap; }
-  .players { display: flex; flex-wrap: wrap; gap: 4px; min-height: 0; }
-  .player { background: #1f2937; border-radius: 6px; padding: 2px 8px; font-size: 12px; }
-  .muted { color: #6b7280; font-size: 12px; }
-  .console { flex: 1; min-height: 0; overflow-y: auto; background: #0b0f14; border-radius: 8px; padding: 6px 8px;
-             font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-size: 11px; line-height: 1.35;
-             white-space: pre-wrap; word-break: break-word; }
-  .console .warn { color: #fbbf24; } .console .err { color: #f87171; } .console .dep { color: #facc15; }
+  html, body { height: 100%; margin: 0; }
+  body { font: 14px/1.35 var(--font-ui); color: var(--text); background: transparent; }
+  svg.px { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+  #root { height: 100%; padding: 12px; display: flex; flex-direction: column; gap: 10px;
+          background: var(--card); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+
+  /* Cabecera */
+  .top { display: flex; align-items: center; gap: 10px; min-height: 40px; }
+  .icon { width: 38px; height: 38px; flex: none; border-radius: 8px; overflow: hidden; box-shadow: 0 0 0 1px var(--border-strong); }
+  .heading { flex: 1; min-width: 0; }
+  .title { font: 600 18px/1.15 var(--font-display); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .subtitle { color: var(--muted); font-size: 12px; margin-top: 2px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+           background: var(--raised); color: var(--muted); white-space: nowrap; }
+  .badge i { width: 8px; height: 8px; border-radius: 2px; background: currentColor; }
+  .badge.running { background: rgba(var(--green-rgb), .14); color: var(--green); }
+  .badge.running i { animation: pulse 1.6s ease-in-out infinite; }
+  .badge.starting, .badge.stopping { background: rgba(var(--yellow-rgb), .14); color: var(--yellow); }
+  .badge.starting i, .badge.stopping i { animation: blink .8s steps(2) infinite; }
+  @keyframes pulse { 50% { opacity: .35; } }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  button { font: inherit; color: inherit; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .stop { padding: 9px 16px; border-radius: 10px; font-weight: 600; background: rgba(var(--red-rgb), .16); color: var(--red);
+          box-shadow: inset 0 0 0 1px rgba(var(--red-rgb), .35); white-space: nowrap; }
+  .stop.armed { background: var(--red); color: #1a0d0e; box-shadow: none; }
+
+  .msg { padding: 7px 10px; border-radius: 10px; font-size: 12px; background: rgba(var(--accent-rgb), .14); color: var(--text);
+         box-shadow: inset 3px 0 0 var(--accent); }
+  .msg.ok { background: rgba(var(--green-rgb), .12); box-shadow: inset 3px 0 0 var(--green); }
+  .msg.warn { background: rgba(var(--yellow-rgb), .12); box-shadow: inset 3px 0 0 var(--yellow); }
+  .msg.error { background: rgba(var(--red-rgb), .12); box-shadow: inset 3px 0 0 var(--red); }
+
+  /* Lista de servidores (parado) */
   .servers { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-             gap: 6px; align-content: start; }
-  button { font: inherit; color: inherit; border: 0; border-radius: 10px; padding: 10px; background: #1f2937; cursor: pointer; text-align: left; }
-  button:active { filter: brightness(1.3); }
-  button.armed { background: #166534; }
-  .stop { background: #7f1d1d; text-align: center; padding: 6px 12px; }
-  .stop.armed { background: #dc2626; }
-  .msg { padding: 6px 8px; border-radius: 8px; font-size: 12px; background: #1e3a8a; }
-  .msg.ok { background: #14532d; } .msg.warn { background: #78350f; } .msg.error { background: #7f1d1d; }
-  .empty { margin: auto; text-align: center; color: #9ca3af; }
+             grid-auto-rows: minmax(132px, auto); gap: 10px; align-content: safe center; }
+  .server { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 14px 10px;
+            border-radius: 14px; text-align: center; background: var(--raised); box-shadow: inset 0 0 0 1px var(--border); min-width: 0; }
+  .server .icon { width: 52px; height: 52px; border-radius: 8px; }
+  .server .name { max-width: 100%; font: 600 15px/1.2 var(--font-display); overflow-wrap: anywhere;
+                  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .server .play { color: var(--accent); font-size: 12px; font-weight: 600; }
+  .server:active { filter: brightness(1.2); }
+  .server.armed { background: rgba(var(--green-rgb), .16); box-shadow: inset 0 0 0 2px rgba(var(--green-rgb), .7); }
+  .server.armed .play { color: var(--green); }
+
+  /* Widget bajito o muchos servidores: tarjetas en fila, más pequeñas. */
+  @media (max-height: 420px) {
+    .servers { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); grid-auto-rows: auto; gap: 8px; }
+    .server { display: grid; grid-template-columns: 36px 1fr; column-gap: 10px; row-gap: 1px; justify-items: start;
+              text-align: left; padding: 8px 10px; }
+    .server .icon { grid-row: 1 / 3; width: 36px; height: 36px; border-radius: 6px; }
+    .server .name { font-size: 14px; -webkit-line-clamp: 1; overflow-wrap: normal; word-break: break-all; }
+  }
+
+  /* En marcha: datos, jugadores y consola */
+  .stats { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end; }
+  .stat .label { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+  .stat .label b { color: var(--text); font-weight: 600; }
+  .bar { height: 8px; border-radius: 4px; background: var(--raised); overflow: hidden; }
+  .bar span { display: block; height: 100%; border-radius: 4px; background: var(--green); transition: width .6s ease; }
+  .bar.warn span { background: var(--yellow); } .bar.bad span { background: var(--red); }
+  .count { font: 600 20px/1 var(--font-display); text-align: right; }
+  .count small { display: block; font: 11px var(--font-ui); color: var(--muted); margin-top: 3px; }
+  .players { display: flex; flex-wrap: wrap; gap: 6px; min-height: 0; }
+  .player { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px 3px 3px; border-radius: 8px; background: var(--raised); font-size: 12px; }
+  .player .face { width: 20px; height: 20px; border-radius: 4px; overflow: hidden; }
+  .nobody { color: var(--muted); font-size: 12px; }
+  .console { flex: 1; min-height: 0; overflow-y: auto; background: var(--console-bg); color: var(--console-text); border-radius: 10px; padding: 8px 10px;
+             box-shadow: inset 0 0 0 1px var(--border); font: 11px/1.4 var(--font-mono); white-space: pre-wrap; word-break: break-word; }
+  .console .warn { color: var(--yellow); } .console .err { color: var(--red); } .console .dep { color: var(--accent); }
+
+  .empty { margin: auto; text-align: center; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .empty .icon { width: 44px; height: 44px; opacity: .8; }
+
 </style>
-<div id="root"><div class="empty">Esperando al Deployer…</div></div>
+<div id="root"><div class="empty">…</div></div>
 <script>
   // Textos del widget; el panel manda su idioma en «lang» (es o en).
   var TEXTS = {
     es: {
       state: { running: 'En marcha', starting: 'Arrancando', stopping: 'Parando', stopped: 'Parado' },
-      waiting: 'Esperando al Deployer…', noData: 'Sin datos del Deployer (¿apagado o sin configurar?)',
-      servers: 'Servidores', server: 'Servidor', stop: 'Parar', stopConfirm: '¿Parar? Toca otra vez',
-      startConfirm: function (n) { return '¿Iniciar ' + n + '? Toca otra vez'; },
-      noServers: 'No hay servidores instalados', players: 'Jugadores'
+      waiting: 'Esperando al Deployer…', noData: 'Sin datos del Deployer', noDataHint: '¿Está apagado o sin configurar?',
+      servers: 'Servidores', server: 'Servidor', installed: function (n) { return n === 1 ? '1 instalado · toca dos veces para iniciar' : n + ' instalados · toca dos veces para iniciar'; },
+      stop: 'Parar', stopConfirm: '¿Parar? Toca otra vez', start: 'Iniciar', startConfirm: '¿Seguro? Toca otra vez',
+      noServers: 'No hay servidores instalados', players: 'Jugadores', nobody: 'No hay nadie conectado', ram: 'RAM'
     },
     en: {
       state: { running: 'Running', starting: 'Starting', stopping: 'Stopping', stopped: 'Stopped' },
-      waiting: 'Waiting for the Deployer…', noData: 'No data from the Deployer (off or not set up?)',
-      servers: 'Servers', server: 'Server', stop: 'Stop', stopConfirm: 'Stop? Tap again',
-      startConfirm: function (n) { return 'Start ' + n + '? Tap again'; },
-      noServers: 'No servers installed', players: 'Players'
+      waiting: 'Waiting for the Deployer…', noData: 'No data from the Deployer', noDataHint: 'Is it off or not set up?',
+      servers: 'Servers', server: 'Server', installed: function (n) { return n === 1 ? '1 installed · tap twice to start' : n + ' installed · tap twice to start'; },
+      stop: 'Stop', stopConfirm: 'Stop? Tap again', start: 'Start', startConfirm: 'Sure? Tap again',
+      noServers: 'No servers installed', players: 'Players', nobody: 'Nobody online', ram: 'RAM'
     }
   };
   // El panel vuelve a mandar el estado como mucho cada 15 s: si pasa más de
@@ -70,6 +133,92 @@
   }
   function has(o, k) { return o != null && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k); }
 
+  // ── Dibujos de píxeles: los mismos que el Deployer (static/js/app/pixel_art.js) ──
+  function hashString(text) {
+    var hash = 2166136261;
+    for (var i = 0; i < text.length; i++) { hash ^= text.charCodeAt(i); hash = Math.imul(hash, 16777619); }
+    return hash >>> 0;
+  }
+  function seededRandom(seed) {
+    var state = seed || 1;
+    return function () {
+      state = Math.imul(state ^ (state >>> 15), 1 | state);
+      state ^= state + Math.imul(state ^ (state >>> 7), 61 | state);
+      return ((state ^ (state >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  function pixelSvg(rows, palette) {
+    var svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 ' + rows[0].length + ' ' + rows.length);
+    svg.setAttribute('shape-rendering', 'crispEdges');
+    svg.setAttribute('class', 'px');
+    rows.forEach(function (row, y) {
+      for (var x = 0; x < row.length;) {
+        var run = 1;
+        while (x + run < row.length && row[x + run] === row[x]) run++;
+        if (palette[row[x]]) {
+          var r = document.createElementNS(SVG_NS, 'rect');
+          r.setAttribute('x', x); r.setAttribute('y', y); r.setAttribute('width', run); r.setAttribute('height', 1);
+          r.setAttribute('fill', palette[row[x]]);
+          svg.appendChild(r);
+        }
+        x += run;
+      }
+    });
+    return svg;
+  }
+  // Bloque de 8x8 con los colores del nombre del modpack.
+  function packBlock(name) {
+    var random = seededRandom(hashString(name || '?'));
+    var hue = Math.floor(random() * 360), sat = 35 + Math.floor(random() * 30);
+    var cells = [];
+    for (var y = 0; y < 4; y++) {
+      cells.push([]);
+      for (var x = 0; x < 8; x++) { var r = random(); cells[y].push(r < .14 ? '3' : r < .45 ? '2' : r < .8 ? '1' : '0'); }
+    }
+    var rows = cells.map(function (row) { return row.join(''); });
+    for (var y2 = 3; y2 >= 0; y2--) rows.push(cells[y2].slice().reverse().join(''));
+    rows = rows.map(function (row, y) {
+      return row.split('').map(function (c, x) { return (y === 0 || x === 0) ? 'h' : (y === 7 || x === 7) ? 'd' : c; }).join('');
+    });
+    return pixelSvg(rows, {
+      0: 'hsl(' + hue + ',' + sat + '%,30%)', 1: 'hsl(' + hue + ',' + sat + '%,40%)', 2: 'hsl(' + hue + ',' + sat + '%,50%)',
+      3: 'hsl(' + ((hue + 40) % 360) + ',' + (sat + 15) + '%,62%)',
+      h: 'hsl(' + hue + ',' + sat + '%,58%)', d: 'hsl(' + hue + ',' + sat + '%,22%)'
+    });
+  }
+  // Cara de 8x8 para cada jugador: piel, pelo y ojos salen del nombre.
+  var SKIN = ['#f2c7a5', '#e0a77e', '#c68a5f', '#9c6644', '#6e4630'];
+  var HAIR = ['#2b1d14', '#5a3a1e', '#a0662c', '#d8b25a', '#7b3b2b', '#3a3a46'];
+  var EYES = ['#3a6fd0', '#4f8a3a', '#6b4a2e', '#5b4aa8'];
+  function playerFace(name) {
+    var random = seededRandom(hashString((name || '?').toLowerCase()));
+    var skin = SKIN[Math.floor(random() * SKIN.length)], hair = HAIR[Math.floor(random() * HAIR.length)];
+    var eye = EYES[Math.floor(random() * EYES.length)], fringe = random() < .5;
+    return pixelSvg(['hhhhhhhh', 'hhhhhhhh', fringe ? 'hssshhhs' : 'hssssssh', 'ssssssss', 'swessews', 'ssssssss', 'sssmmsss', 'ssssssss'],
+                    { h: hair, s: skin, w: '#ffffff', e: eye, m: 'rgba(0,0,0,.28)' });
+  }
+  // Colores del tema que manda el panel ({id, colors: {bg, card, accent…}}).
+  var themeKey = '';
+  function applyTheme(theme) {
+    var colors = theme && theme.colors;
+    var key = JSON.stringify(colors || null);
+    if (key === themeKey) return;
+    themeKey = key;
+    if (!colors || typeof colors !== 'object') return;
+    var style = document.documentElement.style;
+    Object.keys(colors).forEach(function (name) {
+      var hex = String(colors[name]);
+      if (!/^[a-z-]+$/.test(name) || !/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(hex)) return;
+      style.setProperty('--' + name, hex);
+      if (hex.length === 4) hex = '#' + hex[1] + hex[1] + hex[2] + hex[2] + hex[3] + hex[3];
+      style.setProperty('--' + name + '-rgb', [1, 3, 5].map(function (i) { return parseInt(hex.substr(i, 2), 16); }).join(', '));
+    });
+  }
+  function iconBox(cls, svg) { var box = el('div', cls); box.appendChild(svg); return box; }
+
+  // ── Datos de PhoneBox ──
   // El estado del panel dentro de un valor de PhoneBox, venga como venga
   // (el propio objeto, envuelto en data/value o como texto JSON).
   function unwrap(v, depth) {
@@ -104,11 +253,12 @@
     render();
   }
 
-  function arm(id, button, label) {
-    if (armed === id) { clearTimeout(armedTimer); armed = null; return true; }
-    armed = id; button.classList.add('armed'); button.textContent = label;
+  function arm(id) {
+    if (armed === id) { clearTimeout(armedTimer); armed = null; render(); return true; }
+    armed = id;
     clearTimeout(armedTimer);
-    armedTimer = setTimeout(function () { armed = null; lastKey = ''; render(); }, 4000);
+    armedTimer = setTimeout(function () { armed = null; render(); }, 4000);
+    render();
     return false;
   }
   function lineClass(line) {
@@ -117,10 +267,27 @@
     if (/\bWARN(ING)?\b/.test(line)) return 'warn';
     return '';
   }
+  function bar(value, max, warnBelow, badBelow, invert) {
+    var b = el('div', 'bar'), fill = el('span');
+    var ratio = max ? Math.max(0, Math.min(1, value / max)) : 0;
+    fill.style.width = (ratio * 100).toFixed(1) + '%';
+    var level = invert ? (ratio > badBelow ? 'bad' : ratio > warnBelow ? 'warn' : '')
+                       : (ratio < badBelow ? 'bad' : ratio < warnBelow ? 'warn' : '');
+    if (level) b.classList.add(level);
+    b.appendChild(fill);
+    return b;
+  }
+  function stat(label, valueText, barEl) {
+    var s = el('div', 'stat'), l = el('div', 'label');
+    l.append(el('span', null, label), el('b', null, valueText));
+    s.append(l, barEl);
+    return s;
+  }
 
   function render() {
     var d = latest && Date.now() - latestAt < STALE_MS ? latest : null;
     if (d && TEXTS[d.lang]) lang = d.lang;
+    if (d) applyTheme(d.theme);
     var key = JSON.stringify(d) + '|' + armed + '|' + lang;
     if (key === lastKey) return;
     lastKey = key;
@@ -128,59 +295,74 @@
 
     var oldConsole = root.querySelector('.console');
     if (oldConsole) stickToBottom = oldConsole.scrollHeight - oldConsole.scrollTop - oldConsole.clientHeight < 24;
+    var nodes = [];
 
-    var body = el('div');
-    body.style.cssText = 'display:contents';
     if (!d) {
-      body.append(el('div', 'empty', latestAt || latest === null ? T.noData : T.waiting));
-      root.replaceChildren(body);
+      var empty = el('div', 'empty');
+      empty.append(iconBox('icon', packBlock('deployer')));
+      var waiting = !(latestAt || latest === null);
+      empty.append(el('div', 'title', waiting ? T.waiting : T.noData));
+      if (!waiting) empty.append(el('div', 'subtitle', T.noDataHint));
+      root.replaceChildren(empty);
       return;
     }
 
+    var stopped = d.state === 'stopped';
     var top = el('div', 'top');
-    top.append(el('div', 'title', d.state === 'stopped' ? T.servers : (d.modpack || T.server)));
-    top.append(el('span', 'badge ' + d.state, T.state[d.state] || d.state));
-    if (d.state !== 'stopped') {
-      var stats = [];
-      if (d.tps != null) stats.push('TPS ' + Number(d.tps).toFixed(1));
-      if (d.ramMb != null) stats.push('RAM ' + (d.ramMb / 1024).toFixed(1) + (d.ramMaxMb ? '/' + (d.ramMaxMb / 1024).toFixed(0) : '') + ' GB');
-      if (stats.length) top.append(el('span', 'stats', stats.join(' · ')));
-      var stop = el('button', 'stop', T.stop);
-      stop.addEventListener('click', function () {
-        if (arm('stop', stop, T.stopConfirm)) phonebox.run('mc-stop');
-      });
-      if (armed === 'stop') { stop.classList.add('armed'); stop.textContent = T.stopConfirm; }
-      if (d.state !== 'stopping') top.append(stop);
+    if (!stopped) top.append(iconBox('icon', packBlock(d.modpack || '?')));
+    var heading = el('div', 'heading');
+    heading.append(el('div', 'title', stopped ? T.servers : (d.modpack || T.server)));
+    if (stopped) heading.append(el('div', 'subtitle', T.installed((d.servers || []).length)));
+    top.append(heading);
+    var badge = el('span', 'badge ' + d.state);
+    badge.append(el('i'), document.createTextNode(T.state[d.state] || d.state));
+    top.append(badge);
+    if (!stopped && d.state !== 'stopping') {
+      var stop = el('button', 'stop' + (armed === 'stop' ? ' armed' : ''), armed === 'stop' ? T.stopConfirm : T.stop);
+      stop.addEventListener('click', function () { if (arm('stop')) phonebox.run('mc-stop'); });
+      top.append(stop);
     }
-    body.append(top);
+    nodes.push(top);
 
-    if (d.message && d.message.text) body.append(el('div', 'msg ' + (d.message.level || ''), d.message.text));
+    if (d.message && d.message.text) nodes.push(el('div', 'msg ' + (d.message.level || ''), d.message.text));
 
-    if (d.state === 'stopped') {
+    if (stopped) {
       var list = el('div', 'servers');
       (d.servers || []).forEach(function (name, index) {
-        var b = el('button', null, '▶ ' + name);
-        var id = 'start:' + index + ':' + name;
-        if (armed === id) { b.classList.add('armed'); b.textContent = T.startConfirm(name); }
-        b.addEventListener('click', function () {
-          if (arm(id, b, T.startConfirm(name))) phonebox.run('mc-start', index);
-        });
+        var id = 'start:' + index + ':' + name, isArmed = armed === id;
+        var b = el('button', 'server' + (isArmed ? ' armed' : ''));
+        b.append(iconBox('icon', packBlock(name)), el('span', 'name', name), el('span', 'play', isArmed ? T.startConfirm : '▶ ' + T.start));
+        b.addEventListener('click', function () { if (arm(id)) phonebox.run('mc-start', index); });
         list.append(b);
       });
       if (!(d.servers || []).length) list.append(el('div', 'empty', T.noServers));
-      body.append(list);
+      nodes.push(list);
     } else {
-      var players = el('div', 'players');
+      var stats = el('div', 'stats');
+      stats.append(stat('TPS', d.tps != null ? Number(d.tps).toFixed(1) : '—', bar(d.tps || 0, 20, .9, .6)));
+      var ramText = d.ramMb != null ? (d.ramMb / 1024).toFixed(1) + (d.ramMaxMb ? ' / ' + (d.ramMaxMb / 1024).toFixed(0) : '') + ' GB' : '—';
+      stats.append(stat(T.ram, ramText, bar(d.ramMb || 0, d.ramMaxMb || 0, .8, .92, true)));
       var names = d.players || [];
-      players.append(el('span', 'muted', T.players + ' ' + names.length + (d.playersMax ? '/' + d.playersMax : '') + (names.length ? ':' : '')));
-      names.forEach(function (n) { players.append(el('span', 'player', n)); });
-      body.append(players);
+      var count = el('div', 'count', names.length + (d.playersMax ? '/' + d.playersMax : ''));
+      count.append(el('small', null, T.players));
+      stats.append(count);
+      nodes.push(stats);
+
+      var players = el('div', 'players');
+      if (!names.length) players.append(el('span', 'nobody', T.nobody));
+      names.forEach(function (n) {
+        var p = el('span', 'player');
+        p.append(iconBox('face', playerFace(n)), document.createTextNode(n));
+        players.append(p);
+      });
+      nodes.push(players);
+
       var con = el('div', 'console');
       (d.console || []).forEach(function (line) { con.append(el('div', lineClass(line), line)); });
-      body.append(con);
+      nodes.push(con);
     }
 
-    root.replaceChildren(body);
+    root.replaceChildren.apply(root, nodes);
     var newConsole = root.querySelector('.console');
     if (newConsole && stickToBottom) newConsole.scrollTop = newConsole.scrollHeight;
   }
@@ -189,5 +371,6 @@
   // phonebox.data, si trae los valores, sirve para pintar ya al abrir la página.
   phonebox.on('push', receive);
   if (phonebox.data && has(phonebox.data, 'push')) receive(phonebox.data.push);
+  render();
   setInterval(render, 5000); // para que caduque si deja de llegar nada
 </script>

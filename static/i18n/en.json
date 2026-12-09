@@ -2224,5 +2224,9 @@
   "PhoneBox no acepta la clave de webhooks": "PhoneBox doesn't accept the webhook key",
   "PhoneBox ha respondido con un error ({status})": "PhoneBox answered with an error ({status})",
   "La huella del certificado de PhoneBox no coincide: no se ha mandado nada": "The PhoneBox certificate fingerprint doesn't match: nothing was sent",
-  "No se puede conectar con PhoneBox en {where} (¿el PC está encendido y PhoneBox abierto?)": "Can't connect to PhoneBox at {where} (is the PC on and PhoneBox open?)"
+  "No se puede conectar con PhoneBox en {where} (¿el PC está encendido y PhoneBox abierto?)": "Can't connect to PhoneBox at {where} (is the PC on and PhoneBox open?)",
+  "PhoneBox": "PhoneBox",
+  "Colores del widget del móvil, para todos los usuarios. Cambian solos en unos segundos, sin volver a pegarlo.": "Colours of the phone widget, for every user. They change on their own within a few seconds, no need to paste it again.",
+  "No se pudo cambiar el tema del móvil.": "Couldn't change the phone theme.",
+  "Ese tema no existe": "That theme doesn't exist"
 }
