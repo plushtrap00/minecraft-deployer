@@ -83,8 +83,10 @@
   }
   // Busca «mc» en lo que llega de PhoneBox. Devuelve undefined si no dice
   // nada de «mc» (p. ej. un aviso de otro valor), null si «mc» ya no está.
+  // PhoneBox guarda los valores así: {version, items: {mc: {data, at, expiresAt}}}.
   function findMc(src) {
     if (src == null || typeof src !== 'object') return undefined;
+    if (has(src, 'items') && src.items && typeof src.items === 'object') return findMc(src.items);
     if (Array.isArray(src)) {
       for (var i = 0; i < src.length; i++) if (src[i] && src[i].key === 'mc') return unwrap(src[i]);
       return null;

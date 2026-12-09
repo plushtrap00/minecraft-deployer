@@ -1,7 +1,8 @@
 {
   "//": "Historial de versiones en inglés: una entrada por cada «- X.Y.Z (fecha): texto» del docstring de version.py, que es el original en español. Otro idioma = otro archivo <idioma>.json en esta carpeta. Ver services/app/auto_update.py.",
 
-  "3.3.9": "PhoneBox is set up in Settings → Phone and while installing: the certificate fingerprint is read from the PC with a button, the key to start and stop is generated for you and \"Send test\" checks everything reaches the phone. The phone always starts the server you tapped even if the list changed since, the widget is in English when the panel is, and guessing keys blindly goes at most one per second.",
+  "3.4.0": "The PhoneBox widget understands how PhoneBox stores values and now shows the server instead of getting stuck on “No data from the Deployer”. If you had already pasted it into PhoneBox, paste extras/phonebox/widget.html again.",
+  "3.3.9":"PhoneBox is set up in Settings → Phone and while installing: the certificate fingerprint is read from the PC with a button, the key to start and stop is generated for you and \"Send test\" checks everything reaches the phone. The phone always starts the server you tapped even if the list changed since, the widget is in English when the panel is, and guessing keys blindly goes at most one per second.",
   "3.3.8": "The server can be shown on a phone with PhoneBox (optional): modpack, TPS, RAM, players and the live console, or the list of servers to start one, plus a button to stop it. Starting and stopping only from the local network and with a key of their own (see extras/phonebox).",
   "3.3.7": "Internal: a config editor test now also passes on Python 3.10, no changes for you.",
 
