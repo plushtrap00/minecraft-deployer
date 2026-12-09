@@ -2168,5 +2168,18 @@
   "Valor no válido": "Invalid value",
   "Llave «}» de más": "Extra “}” brace",
   "Línea no reconocida": "Unrecognised line",
-  "El archivo ha cambiado en el disco desde que lo abriste (puede que lo haya reescrito el propio mod). Si guardas, tus cambios se aplican sobre la versión nueva.": "The file changed on disk since you opened it (the mod itself may have rewritten it). If you save, your changes are applied on top of the new version."
+  "El archivo ha cambiado en el disco desde que lo abriste (puede que lo haya reescrito el propio mod). Si guardas, tus cambios se aplican sobre la versión nueva.": "The file changed on disk since you opened it (the mod itself may have rewritten it). If you save, your changes are applied on top of the new version.",
+  "// PhoneBox": "routes/app/phonebox.py y services/app/phonebox.py",
+  "Solo desde la red local": "Only from the local network",
+  "Clave incorrecta": "Wrong key",
+  "Ese servidor ya no está en la lista": "That server is no longer on the list",
+  "No hay ningún servidor en marcha": "No server is running",
+  "Espera unos segundos": "Wait a few seconds",
+  "PhoneBox no está configurado": "PhoneBox is not set up",
+  "Hay que aceptar la EULA en el panel": "The EULA has to be accepted in the panel",
+  "Faltan mods por instalar a mano": "Some mods still have to be installed by hand",
+  "{modpack}: hay que aceptar la EULA de Minecraft en el panel": "{modpack}: the Minecraft EULA has to be accepted in the panel",
+  "{modpack}: faltan mods por instalar a mano ({mods})": "{modpack}: some mods still have to be installed by hand ({mods})",
+  "Arrancando {modpack}…": "Starting {modpack}…",
+  "Parando {modpack}…": "Stopping {modpack}…"
 }

@@ -6,6 +6,12 @@ documentación de la API. Cada commit sube la versión (2.A.B, cada cifra de 0
 a 9: después de 2.0.9 va 2.1.0) y se etiqueta con `git tag v<versión>`.
 
 Historial resumido:
+- 3.3.8 (2026-12-09): el servidor se puede ver en un móvil con PhoneBox
+  (opcional): modpack, TPS, RAM, jugadores y la consola en directo, o la
+  lista de servidores para arrancar uno, y un botón para pararlo. Encender
+  y parar solo desde la red local y con una clave propia (ver
+  extras/phonebox). El panel ya se puede mostrar dentro de la app de
+  PhoneBox; cualquier otra web sigue sin poder enmarcarlo.
 - 3.3.7 (2026-12-02): por dentro: un test del editor de config ya pasa
   también con Python 3.10, sin cambios para ti.
 - 3.3.6 (2026-12-02): el editor de config de mods entiende de verdad
@@ -278,4 +284,4 @@ Historial resumido:
   otros usuarios.
 - 1.x: todo lo anterior (sin numerar).
 """
-APP_VERSION = "3.3.7"
+APP_VERSION = "3.3.8"

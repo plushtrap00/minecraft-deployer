@@ -167,6 +167,10 @@ Cada instalación usa **su propio bot**, así que los avisos solo le llegan a qu
 
 El instalador (`install.sh` / `setup.py`) también lo pregunta, y se puede dejar en blanco. Para Discord basta la URL de un webhook del canal (ajustes del canal → Integraciones → Webhooks). El idioma de los mensajes se elige en esa misma pestaña. Todo se guarda en el `.env` (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `DISCORD_WEBHOOK_URL`, `NOTIFY_EVENTS`, `NOTIFY_LANGUAGE`), pero se aplica al momento, sin reiniciar el panel.
 
+### Panel en el móvil con PhoneBox
+
+Opcional. Con [PhoneBox](https://github.com/ersinkoc/phonebox) (un móvil como panel de escritorio), una página muestra el servidor en marcha (modpack, TPS, RAM, jugadores y la consola en directo) o, si está parado, la lista de servidores para arrancar uno con dos toques, y otro botón para pararlo. Desde el móvil no se pueden mandar comandos. Encender y parar solo funcionan desde la red local o Tailscale, nunca a través del túnel de Cloudflare, y con una clave propia (`PHONEBOX_ACTION_KEY`). Cómo configurarlo, el widget y el atajo del PC: [extras/phonebox](extras/phonebox/README.md).
+
 ## Versiones
 
 ### 3.0.0 (noviembre de 2026)

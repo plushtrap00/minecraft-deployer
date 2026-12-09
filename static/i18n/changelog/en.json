@@ -1,6 +1,7 @@
 {
   "//": "Historial de versiones en inglés: una entrada por cada «- X.Y.Z (fecha): texto» del docstring de version.py, que es el original en español. Otro idioma = otro archivo <idioma>.json en esta carpeta. Ver services/app/auto_update.py.",
 
+  "3.3.8": "The server can be shown on a phone with PhoneBox (optional): modpack, TPS, RAM, players and the live console, or the list of servers to start one, plus a button to stop it. Starting and stopping only from the local network and with a key of their own (see extras/phonebox). The panel can now be shown inside the PhoneBox app; any other website still cannot frame it.",
   "3.3.7": "Internal: a config editor test now also passes on Python 3.10, no changes for you.",
 
   "3.3.6": "The mod config editor now truly understands each format (TOML, Forge .cfg, JSON/JSON5, FTB SNBT, .properties and .ini): the form shows each field's description, default value, range and options, marks the ones that aren't at their default and lets you reset them, filter fields and edit lists. Saving only changes the value you touched, checks the file isn't left broken, warns you if the mod itself changed it while you were editing and keeps a copy for “Undo last save”. The tree adds the active world's config (serverconfig) and the templates (defaultconfigs), marks client and overridden config, and can search inside every file.",

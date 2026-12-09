@@ -1,0 +1,132 @@
+<!--
+  Widget «HTML personalizado» de PhoneBox para Server Deployer for Minecraft.
+  Pega este archivo entero en Ajustes › Páginas › (widget HTML personalizado) › HTML.
+  Lee el valor «mc» que manda el panel (services/app/phonebox.py) y usa dos
+  atajos de PhoneBox: «mc-start» (con número: la posición del servidor en la
+  lista) y «mc-stop». Ver extras/phonebox/README.md.
+-->
+<style>
+  * { box-sizing: border-box; }
+  body { display: flex; flex-direction: column; height: 100%; padding: 8px; gap: 6px; font-size: 14px; }
+  .top { display: flex; align-items: center; gap: 8px; min-height: 30px; }
+  .title { font-weight: 700; font-size: 16px; flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .badge { padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #374151; }
+  .badge.running { background: #14532d; color: #86efac; }
+  .badge.starting, .badge.stopping { background: #713f12; color: #fde68a; }
+  .badge.stopped { background: #374151; color: #d1d5db; }
+  .stats { color: #9ca3af; font-size: 12px; white-space: nowrap; }
+  .players { display: flex; flex-wrap: wrap; gap: 4px; min-height: 0; }
+  .player { background: #1f2937; border-radius: 6px; padding: 2px 8px; font-size: 12px; }
+  .muted { color: #6b7280; font-size: 12px; }
+  .console { flex: 1; min-height: 0; overflow-y: auto; background: #0b0f14; border-radius: 8px; padding: 6px 8px;
+             font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-size: 11px; line-height: 1.35;
+             white-space: pre-wrap; word-break: break-word; }
+  .console .warn { color: #fbbf24; } .console .err { color: #f87171; } .console .dep { color: #facc15; }
+  .servers { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+             gap: 6px; align-content: start; }
+  button { font: inherit; color: inherit; border: 0; border-radius: 10px; padding: 10px; background: #1f2937; cursor: pointer; text-align: left; }
+  button:active { filter: brightness(1.3); }
+  button.armed { background: #166534; }
+  .stop { background: #7f1d1d; text-align: center; padding: 6px 12px; }
+  .stop.armed { background: #dc2626; }
+  .msg { padding: 6px 8px; border-radius: 8px; font-size: 12px; background: #1e3a8a; }
+  .msg.warn { background: #78350f; } .msg.error { background: #7f1d1d; }
+  .empty { margin: auto; text-align: center; color: #9ca3af; }
+</style>
+<div id="root"><div class="empty">Esperando al Deployer…</div></div>
+<script>
+  var STATE_TEXT = { running: 'En marcha', starting: 'Arrancando', stopping: 'Parando', stopped: 'Parado' };
+  var root = document.getElementById('root');
+  var armed = null, armedTimer = 0; // segundo toque para confirmar
+  var lastKey = '', stickToBottom = true;
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function arm(id, button, label) {
+    if (armed === id) { clearTimeout(armedTimer); armed = null; return true; }
+    armed = id; button.classList.add('armed'); button.textContent = label;
+    clearTimeout(armedTimer);
+    armedTimer = setTimeout(function () { armed = null; lastKey = ''; render(); }, 4000);
+    return false;
+  }
+  function lineClass(line) {
+    if (/\[Deployer\]/.test(line)) return 'dep';
+    if (/\b(ERROR|FATAL|SEVERE)\b|Exception/.test(line)) return 'err';
+    if (/\bWARN(ING)?\b/.test(line)) return 'warn';
+    return '';
+  }
+
+  function render() {
+    var push = (phonebox.data && phonebox.data.push) || {};
+    var item = Object.prototype.hasOwnProperty.call(push, 'mc') ? push.mc : null;
+    var d = item && item.data;
+    var key = JSON.stringify(d) + '|' + armed;
+    if (key === lastKey) return;
+    lastKey = key;
+
+    var oldConsole = root.querySelector('.console');
+    if (oldConsole) stickToBottom = oldConsole.scrollHeight - oldConsole.scrollTop - oldConsole.clientHeight < 24;
+
+    var body = el('div');
+    body.style.cssText = 'display:contents';
+    if (!d) {
+      body.append(el('div', 'empty', 'Sin datos del Deployer (¿apagado o sin configurar?)'));
+      root.replaceChildren(body);
+      return;
+    }
+
+    var top = el('div', 'top');
+    top.append(el('div', 'title', d.state === 'stopped' ? 'Servidores' : (d.modpack || 'Servidor')));
+    top.append(el('span', 'badge ' + d.state, STATE_TEXT[d.state] || d.state));
+    if (d.state !== 'stopped') {
+      var stats = [];
+      if (d.tps != null) stats.push('TPS ' + Number(d.tps).toFixed(1));
+      if (d.ramMb != null) stats.push('RAM ' + (d.ramMb / 1024).toFixed(1) + (d.ramMaxMb ? '/' + (d.ramMaxMb / 1024).toFixed(0) : '') + ' GB');
+      if (stats.length) top.append(el('span', 'stats', stats.join(' · ')));
+      var stop = el('button', 'stop', 'Parar');
+      stop.addEventListener('click', function () {
+        if (arm('stop', stop, '¿Parar? Toca otra vez')) phonebox.run('mc-stop');
+      });
+      if (armed === 'stop') { stop.classList.add('armed'); stop.textContent = '¿Parar? Toca otra vez'; }
+      if (d.state !== 'stopping') top.append(stop);
+    }
+    body.append(top);
+
+    if (d.message && d.message.text) body.append(el('div', 'msg ' + (d.message.level || ''), d.message.text));
+
+    if (d.state === 'stopped') {
+      var list = el('div', 'servers');
+      (d.servers || []).forEach(function (name, index) {
+        var b = el('button', null, '▶ ' + name);
+        var id = 'start:' + index + ':' + name;
+        if (armed === id) { b.classList.add('armed'); b.textContent = '¿Iniciar ' + name + '? Toca otra vez'; }
+        b.addEventListener('click', function () {
+          if (arm(id, b, '¿Iniciar ' + name + '? Toca otra vez')) phonebox.run('mc-start', index);
+        });
+        list.append(b);
+      });
+      if (!(d.servers || []).length) list.append(el('div', 'empty', 'No hay servidores instalados'));
+      body.append(list);
+    } else {
+      var players = el('div', 'players');
+      var names = d.players || [];
+      players.append(el('span', 'muted', 'Jugadores ' + names.length + (d.playersMax ? '/' + d.playersMax : '') + (names.length ? ':' : '')));
+      names.forEach(function (n) { players.append(el('span', 'player', n)); });
+      body.append(players);
+      var con = el('div', 'console');
+      (d.console || []).forEach(function (line) { con.append(el('div', lineClass(line), line)); });
+      body.append(con);
+    }
+
+    root.replaceChildren(body);
+    var newConsole = root.querySelector('.console');
+    if (newConsole && stickToBottom) newConsole.scrollTop = newConsole.scrollHeight;
+  }
+
+  phonebox.on('push', render);
+  setInterval(render, 5000); // por si caduca el valor sin que llegue nada nuevo
+</script>

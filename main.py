@@ -54,9 +54,10 @@ from routes.accounts.users import router as users_router
 from routes.app.config_admin import router as config_admin_router
 from routes.server.automation import router as automation_router
 from routes.worlds.backups import router as backups_router
+from routes.app.phonebox import router as phonebox_router
 from services.app.lifecycle import shutdown_event
 from services.server.process import notify_app_shutdown
-from services.app import activity, auto_update
+from services.app import activity, auto_update, phonebox
 from services.accounts import permissions
 from services.server import scheduler
 from services.app.startup_cleanup import run_startup_cleanup
@@ -73,13 +74,19 @@ PUBLIC_PATHS = {"/", "/api/auth/login", "/api/auth/login/2fa", "/api/auth/logout
 # <iframe> de otra web (clickjacking), no adivina tipos de archivo y no manda
 # la URL del panel a las webs de mods que se abren desde él.
 #
+# frame-ancestors: el propio panel y PhoneBox, que muestra el panel dentro de
+# su app del móvil (http://appassets.androidplatform.net es una dirección que
+# solo existe dentro de esa app, nunca en la red). Cualquier otra web sigue
+# sin poder enmarcarlo. X-Frame-Options no se manda: no admite excepciones, y
+# los navegadores que entienden frame-ancestors lo ignoran de todas formas.
+#
 # script-src 'self': solo se ejecuta JavaScript servido desde /static. Si algún
 # día se cuela HTML ajeno sin escapar (nombre de un mod, línea de chat...),
 # un <script> o un onerror= metido ahí no llega a ejecutarse. Por eso no hay
 # scripts ni manejadores on*= en línea en el HTML (ver static/js/app/theme_boot.js).
+FRAME_ANCESTORS = "frame-ancestors 'self' http://appassets.androidplatform.net"
 SECURITY_HEADERS = {
-    "X-Frame-Options": "DENY",
-    "Content-Security-Policy": "frame-ancestors 'none'; script-src 'self'; object-src 'none'; base-uri 'self'",
+    "Content-Security-Policy": f"{FRAME_ANCESTORS}; script-src 'self'; object-src 'none'; base-uri 'self'",
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "same-origin",
 }
@@ -110,6 +117,11 @@ class AuthMiddleware(BaseHTTPMiddleware):
         # /i18n/: las traducciones hacen falta ya en la pantalla de login.
         if (path in PUBLIC_PATHS or path.startswith("/static/") or path.startswith("/icon/")
                 or path.startswith("/i18n/")):
+            return await call_next(request)
+
+        # PhoneBox no tiene sesión: esas rutas piden su propia clave y solo
+        # aceptan la red local (routes/app/phonebox.py).
+        if path.startswith("/api/phonebox/"):
             return await call_next(request)
 
         # La sesión llega en la cookie (también en EventSource y descargas,
@@ -158,6 +170,7 @@ async def lifespan(app: FastAPI):
     auto_update.start()
     auto_update.start_health_check()
     scheduler.start()
+    phonebox.start()
     yield
     scheduler.stop()
     # Uvicorn llega aquí DESPUÉS de esperar a que las conexiones se cierren
@@ -205,6 +218,7 @@ app.include_router(players_router)
 app.include_router(server_router)
 app.include_router(automation_router)
 app.include_router(backups_router)
+app.include_router(phonebox_router)
 
 
 if __name__ == "__main__":

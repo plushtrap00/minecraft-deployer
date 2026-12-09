@@ -167,6 +167,10 @@ Each installation uses **its own bot**, so notifications only reach whoever sets
 
 The installer (`install.sh` / `setup.py`) asks for it too, and it can be left empty. For Discord, a channel webhook URL is enough (channel settings → Integrations → Webhooks). The message language is chosen on that same tab. Everything is stored in `.env` (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `DISCORD_WEBHOOK_URL`, `NOTIFY_EVENTS`, `NOTIFY_LANGUAGE`), but it applies immediately, without restarting the panel.
 
+### Phone panel with PhoneBox
+
+Optional. With [PhoneBox](https://github.com/ersinkoc/phonebox) (a phone as a desk panel), a page shows the running server (modpack, TPS, RAM, players and the live console) or, when it is stopped, the list of servers to start one with two taps, plus a button to stop it. No commands can be sent from the phone. Starting and stopping only work from the local network or Tailscale, never through the Cloudflare tunnel, and with a key of their own (`PHONEBOX_ACTION_KEY`). How to set it up, the widget and the PC shortcut: [extras/phonebox](extras/phonebox/README.md) (in Spanish).
+
 ## Versions
 
 ### 3.0.0 (November 2026)
