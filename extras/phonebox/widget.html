@@ -30,22 +30,78 @@
   .stop { background: #7f1d1d; text-align: center; padding: 6px 12px; }
   .stop.armed { background: #dc2626; }
   .msg { padding: 6px 8px; border-radius: 8px; font-size: 12px; background: #1e3a8a; }
-  .msg.warn { background: #78350f; } .msg.error { background: #7f1d1d; }
+  .msg.ok { background: #14532d; } .msg.warn { background: #78350f; } .msg.error { background: #7f1d1d; }
   .empty { margin: auto; text-align: center; color: #9ca3af; }
 </style>
 <div id="root"><div class="empty">Esperando al Deployer…</div></div>
 <script>
-  var STATE_TEXT = { running: 'En marcha', starting: 'Arrancando', stopping: 'Parando', stopped: 'Parado' };
+  // Textos del widget; el panel manda su idioma en «lang» (es o en).
+  var TEXTS = {
+    es: {
+      state: { running: 'En marcha', starting: 'Arrancando', stopping: 'Parando', stopped: 'Parado' },
+      waiting: 'Esperando al Deployer…', noData: 'Sin datos del Deployer (¿apagado o sin configurar?)',
+      servers: 'Servidores', server: 'Servidor', stop: 'Parar', stopConfirm: '¿Parar? Toca otra vez',
+      startConfirm: function (n) { return '¿Iniciar ' + n + '? Toca otra vez'; },
+      noServers: 'No hay servidores instalados', players: 'Jugadores'
+    },
+    en: {
+      state: { running: 'Running', starting: 'Starting', stopping: 'Stopping', stopped: 'Stopped' },
+      waiting: 'Waiting for the Deployer…', noData: 'No data from the Deployer (off or not set up?)',
+      servers: 'Servers', server: 'Server', stop: 'Stop', stopConfirm: 'Stop? Tap again',
+      startConfirm: function (n) { return 'Start ' + n + '? Tap again'; },
+      noServers: 'No servers installed', players: 'Players'
+    }
+  };
+  // El panel vuelve a mandar el estado como mucho cada 15 s: si pasa más de
+  // esto sin que llegue nada, lo que se ve ya no es el estado actual.
+  var STALE_MS = 40000;
+
   var root = document.getElementById('root');
   var armed = null, armedTimer = 0; // segundo toque para confirmar
   var lastKey = '', stickToBottom = true;
+  var latest, latestAt = 0, lang = 'es'; // latest: undefined hasta que llegue algo, null si «mc» no está
 
+  function t() { return TEXTS[lang] || TEXTS.es; }
   function el(tag, cls, text) {
     var e = document.createElement(tag);
     if (cls) e.className = cls;
     if (text != null) e.textContent = text;
     return e;
   }
+  function has(o, k) { return o != null && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k); }
+
+  // El estado del panel dentro de un valor de PhoneBox, venga como venga
+  // (el propio objeto, envuelto en data/value o como texto JSON).
+  function unwrap(v, depth) {
+    if ((depth || 0) > 4 || v == null) return null;
+    if (typeof v === 'string') { try { return unwrap(JSON.parse(v), (depth || 0) + 1); } catch (e) { return null; } }
+    if (typeof v !== 'object') return null;
+    if (has(v, 'state') && has(v, 'servers')) return v;
+    if (has(v, 'data')) return unwrap(v.data, (depth || 0) + 1);
+    if (has(v, 'value')) return unwrap(v.value, (depth || 0) + 1);
+    return null;
+  }
+  // Busca «mc» en lo que llega de PhoneBox. Devuelve undefined si no dice
+  // nada de «mc» (p. ej. un aviso de otro valor), null si «mc» ya no está.
+  function findMc(src) {
+    if (src == null || typeof src !== 'object') return undefined;
+    if (Array.isArray(src)) {
+      for (var i = 0; i < src.length; i++) if (src[i] && src[i].key === 'mc') return unwrap(src[i]);
+      return null;
+    }
+    if (has(src, 'mc')) return unwrap(src.mc);
+    if (has(src, 'key')) return src.key === 'mc' ? unwrap(src) : undefined;
+    if (has(src, 'push')) return findMc(src.push);
+    return null;
+  }
+  function receive(src) {
+    var d = findMc(src);
+    if (d === undefined) return;
+    latest = d;
+    latestAt = d ? Date.now() : 0;
+    render();
+  }
+
   function arm(id, button, label) {
     if (armed === id) { clearTimeout(armedTimer); armed = null; return true; }
     armed = id; button.classList.add('armed'); button.textContent = label;
@@ -61,12 +117,12 @@
   }
 
   function render() {
-    var push = (phonebox.data && phonebox.data.push) || {};
-    var item = Object.prototype.hasOwnProperty.call(push, 'mc') ? push.mc : null;
-    var d = item && item.data;
-    var key = JSON.stringify(d) + '|' + armed;
+    var d = latest && Date.now() - latestAt < STALE_MS ? latest : null;
+    if (d && TEXTS[d.lang]) lang = d.lang;
+    var key = JSON.stringify(d) + '|' + armed + '|' + lang;
     if (key === lastKey) return;
     lastKey = key;
+    var T = t();
 
     var oldConsole = root.querySelector('.console');
     if (oldConsole) stickToBottom = oldConsole.scrollHeight - oldConsole.scrollTop - oldConsole.clientHeight < 24;
@@ -74,24 +130,24 @@
     var body = el('div');
     body.style.cssText = 'display:contents';
     if (!d) {
-      body.append(el('div', 'empty', 'Sin datos del Deployer (¿apagado o sin configurar?)'));
+      body.append(el('div', 'empty', latestAt || latest === null ? T.noData : T.waiting));
       root.replaceChildren(body);
       return;
     }
 
     var top = el('div', 'top');
-    top.append(el('div', 'title', d.state === 'stopped' ? 'Servidores' : (d.modpack || 'Servidor')));
-    top.append(el('span', 'badge ' + d.state, STATE_TEXT[d.state] || d.state));
+    top.append(el('div', 'title', d.state === 'stopped' ? T.servers : (d.modpack || T.server)));
+    top.append(el('span', 'badge ' + d.state, T.state[d.state] || d.state));
     if (d.state !== 'stopped') {
       var stats = [];
       if (d.tps != null) stats.push('TPS ' + Number(d.tps).toFixed(1));
       if (d.ramMb != null) stats.push('RAM ' + (d.ramMb / 1024).toFixed(1) + (d.ramMaxMb ? '/' + (d.ramMaxMb / 1024).toFixed(0) : '') + ' GB');
       if (stats.length) top.append(el('span', 'stats', stats.join(' · ')));
-      var stop = el('button', 'stop', 'Parar');
+      var stop = el('button', 'stop', T.stop);
       stop.addEventListener('click', function () {
-        if (arm('stop', stop, '¿Parar? Toca otra vez')) phonebox.run('mc-stop');
+        if (arm('stop', stop, T.stopConfirm)) phonebox.run('mc-stop');
       });
-      if (armed === 'stop') { stop.classList.add('armed'); stop.textContent = '¿Parar? Toca otra vez'; }
+      if (armed === 'stop') { stop.classList.add('armed'); stop.textContent = T.stopConfirm; }
       if (d.state !== 'stopping') top.append(stop);
     }
     body.append(top);
@@ -103,18 +159,18 @@
       (d.servers || []).forEach(function (name, index) {
         var b = el('button', null, '▶ ' + name);
         var id = 'start:' + index + ':' + name;
-        if (armed === id) { b.classList.add('armed'); b.textContent = '¿Iniciar ' + name + '? Toca otra vez'; }
+        if (armed === id) { b.classList.add('armed'); b.textContent = T.startConfirm(name); }
         b.addEventListener('click', function () {
-          if (arm(id, b, '¿Iniciar ' + name + '? Toca otra vez')) phonebox.run('mc-start', index);
+          if (arm(id, b, T.startConfirm(name))) phonebox.run('mc-start', index);
         });
         list.append(b);
       });
-      if (!(d.servers || []).length) list.append(el('div', 'empty', 'No hay servidores instalados'));
+      if (!(d.servers || []).length) list.append(el('div', 'empty', T.noServers));
       body.append(list);
     } else {
       var players = el('div', 'players');
       var names = d.players || [];
-      players.append(el('span', 'muted', 'Jugadores ' + names.length + (d.playersMax ? '/' + d.playersMax : '') + (names.length ? ':' : '')));
+      players.append(el('span', 'muted', T.players + ' ' + names.length + (d.playersMax ? '/' + d.playersMax : '') + (names.length ? ':' : '')));
       names.forEach(function (n) { players.append(el('span', 'player', n)); });
       body.append(players);
       var con = el('div', 'console');
@@ -127,6 +183,9 @@
     if (newConsole && stickToBottom) newConsole.scrollTop = newConsole.scrollHeight;
   }
 
-  phonebox.on('push', render);
-  setInterval(render, 5000); // por si caduca el valor sin que llegue nada nuevo
+  // Lo que manda PhoneBox en cada «push» es la fuente principal (documentada);
+  // phonebox.data, si trae los valores, sirve para pintar ya al abrir la página.
+  phonebox.on('push', receive);
+  if (phonebox.data && has(phonebox.data, 'push')) receive(phonebox.data.push);
+  setInterval(render, 5000); // para que caduque si deja de llegar nada
 </script>

@@ -74,19 +74,13 @@ PUBLIC_PATHS = {"/", "/api/auth/login", "/api/auth/login/2fa", "/api/auth/logout
 # <iframe> de otra web (clickjacking), no adivina tipos de archivo y no manda
 # la URL del panel a las webs de mods que se abren desde él.
 #
-# frame-ancestors: el propio panel y PhoneBox, que muestra el panel dentro de
-# su app del móvil (http://appassets.androidplatform.net es una dirección que
-# solo existe dentro de esa app, nunca en la red). Cualquier otra web sigue
-# sin poder enmarcarlo. X-Frame-Options no se manda: no admite excepciones, y
-# los navegadores que entienden frame-ancestors lo ignoran de todas formas.
-#
 # script-src 'self': solo se ejecuta JavaScript servido desde /static. Si algún
 # día se cuela HTML ajeno sin escapar (nombre de un mod, línea de chat...),
 # un <script> o un onerror= metido ahí no llega a ejecutarse. Por eso no hay
 # scripts ni manejadores on*= en línea en el HTML (ver static/js/app/theme_boot.js).
-FRAME_ANCESTORS = "frame-ancestors 'self' http://appassets.androidplatform.net"
 SECURITY_HEADERS = {
-    "Content-Security-Policy": f"{FRAME_ANCESTORS}; script-src 'self'; object-src 'none'; base-uri 'self'",
+    "X-Frame-Options": "DENY",
+    "Content-Security-Policy": "frame-ancestors 'none'; script-src 'self'; object-src 'none'; base-uri 'self'",
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "same-origin",
 }

@@ -270,6 +270,92 @@ def configure_telegram(default_token: str = "", default_chat: str = "") -> tuple
     return (token, chat) if chat else ("", "")
 
 
+def configure_phonebox(defaults: dict) -> dict:
+    """PHONEBOX_* para el .env: todo vacío si se salta. defaults: lo que ya hay en el .env."""
+    empty = {"PHONEBOX_URL": "", "PHONEBOX_FINGERPRINT": "", "PHONEBOX_TOKEN": "", "PHONEBOX_ACTION_KEY": ""}
+    print(L("  Con PhoneBox (un móvil viejo como panel junto a tu PC), el móvil enseña el",
+            "  With PhoneBox (an old phone as a panel next to your PC), the phone shows the"))
+    print(L("  servidor (jugadores, TPS, RAM, consola) y deja encenderlo o pararlo.",
+            "  server (players, TPS, RAM, console) and lets you start or stop it."))
+    print(L("  En PhoneBox: Ajustes → Wi-Fi & Tailscale (dirección) y Ajustes → Webhooks (clave).",
+            "  In PhoneBox: Settings → Wi-Fi & Tailscale (address) and Settings → Webhooks (key)."))
+    print(L("  Guía completa: extras/phonebox/README.md. También se puede configurar más",
+            "  Full guide: extras/phonebox/README.md. You can also set it up later in"))
+    print(L("  tarde en Configuración → Móvil.\n", "  Settings → Phone.\n"))
+    current = {key: defaults.get(key, "") for key in empty}
+    hint = L("ya configurado, Enter para mantener", "already set, Enter to keep it") if current["PHONEBOX_URL"] \
+        else L("déjalo vacío para saltar", "leave empty to skip")
+    url = input(L(f"  Dirección de PhoneBox (https://<ip-del-pc>:8766) [{hint}]: ",
+                  f"  PhoneBox address (https://<pc-ip>:8766) [{hint}]: ")).strip().replace(" ", "").rstrip("/")
+    if not url:
+        return current
+    if url == current["PHONEBOX_URL"] and current["PHONEBOX_FINGERPRINT"] and current["PHONEBOX_TOKEN"]:
+        return current
+    if not re.match(r"^https://[^/]+$", url):
+        print(L("  Tiene que ser https://<ip-del-pc>:8766; se deja sin configurar.",
+                "  It has to be https://<pc-ip>:8766; leaving it unset."))
+        return empty
+    fingerprint = _read_phonebox_fingerprint(url)
+    if fingerprint:
+        print(L("  Huella del certificado que presenta el PC:", "  Certificate fingerprint the PC presents:"))
+        print(f"    {fingerprint}")
+        answer = input(L("  ¿Coincide con la que enseña PhoneBox? [S/n]: ",
+                         "  Does it match the one PhoneBox shows? [Y/n]: ")).strip().lower()
+        if answer and answer not in YES:
+            fingerprint = ""
+    else:
+        print(L("  No se pudo conectar con PhoneBox en esa dirección (¿PC encendido y PhoneBox abierto?).",
+                "  Could not connect to PhoneBox at that address (is the PC on and PhoneBox open?)."))
+    if not fingerprint:
+        typed = input(L("  Huella SHA-256 a mano [déjalo vacío para configurarlo luego]: ",
+                        "  SHA-256 fingerprint by hand [leave empty to set it up later]: ")).strip()
+        fingerprint = typed.split("=", 1)[-1].replace(":", "").replace(" ", "").lower()
+        if fingerprint and not re.match(r"^[0-9a-f]{64}$", fingerprint):
+            print(L("  Esa huella no tiene 64 caracteres hexadecimales.",
+                    "  That fingerprint isn't 64 hexadecimal characters."))
+            fingerprint = ""
+    if not fingerprint:
+        return empty
+    token = input(L("  Clave de webhooks de PhoneBox: ", "  PhoneBox webhook key: ")).strip().replace(" ", "")
+    if not token:
+        return empty
+    print(L("  ✓ El panel mandará el estado al móvil", "  ✓ The panel will send its status to the phone"))
+    action_key = current["PHONEBOX_ACTION_KEY"]
+    answer = input(L("  ¿Encender y parar el servidor desde el móvil? [S/n]: ",
+                     "  Start and stop the server from the phone? [Y/n]: ")).strip().lower()
+    if answer and answer not in YES:
+        action_key = ""
+    elif not action_key:
+        action_key = secrets.token_urlsafe(24)
+        print(L("  Clave para encender y parar (guárdala en el PC, en",
+                "  Key to start and stop (save it on the PC, in"))
+        print("  %APPDATA%\\PhoneBox\\deployer-phonebox.key):")
+        print(f"    {action_key}")
+        print(L("  Si la pierdes, genera otra en Configuración → Móvil.",
+                "  If you lose it, generate another one in Settings → Phone."))
+    return {"PHONEBOX_URL": url, "PHONEBOX_FINGERPRINT": fingerprint,
+            "PHONEBOX_TOKEN": token, "PHONEBOX_ACTION_KEY": action_key}
+
+
+def _read_phonebox_fingerprint(url: str) -> str:
+    """Huella SHA-256 del certificado autofirmado que presenta PhoneBox en esa dirección ("" si no responde)."""
+    import hashlib
+    import socket
+    import ssl
+    import urllib.parse
+    try:
+        parsed = urllib.parse.urlparse(url)
+        context = ssl.create_default_context()
+        context.check_hostname = False
+        context.verify_mode = ssl.CERT_NONE
+        with socket.create_connection((parsed.hostname, parsed.port or 443), timeout=5) as raw:
+            with context.wrap_socket(raw, server_hostname=parsed.hostname) as tls:
+                der = tls.getpeercert(binary_form=True)
+    except Exception:
+        return ""
+    return hashlib.sha256(der).hexdigest() if der else ""
+
+
 def _detect_telegram_chat(token: str) -> str:
     import json
     import urllib.request
@@ -291,6 +377,7 @@ def generate_env(
     username: str, password: str | None, existing_hash: str, mc_domain: str, curseforge_key: str,
     auto_update_enabled: bool, auto_update_interval: int,
     telegram_token: str = "", telegram_chat: str = "", language: str = "es",
+    phonebox: dict | None = None,
 ) -> str:
     password_hash = bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode() if password else existing_hash
     jwt_secret = secrets.token_hex(32)
@@ -312,6 +399,7 @@ def generate_env(
         "AUTO_UPDATE_INTERVAL_SECONDS": str(auto_update_interval),
         "TELEGRAM_BOT_TOKEN": telegram_token,
         "TELEGRAM_CHAT_ID": telegram_chat,
+        **(phonebox or {}),
         "APP_LANGUAGE": language,
     }
     text = "".join(f"{key}={value}\n" for key, value in managed.items())
@@ -385,7 +473,7 @@ def main():
         print(L("docker-compose.yml listos para arrancar la app.\n", "docker-compose.yml, ready to start the app.\n"))
 
     separator()
-    print(L("1/8  CREDENCIALES DE ACCESO", "1/8  SIGN-IN DETAILS"))
+    print(L("1/9  CREDENCIALES DE ACCESO", "1/9  SIGN-IN DETAILS"))
     separator()
     username, password = configure_credentials(
         existing_username=existing_env.get("APP_USERNAME", ""),
@@ -393,7 +481,7 @@ def main():
     )
 
     separator()
-    print(L("2/8  PUERTOS", "2/8  PORTS"))
+    print(L("2/9  PUERTOS", "2/9  PORTS"))
     separator()
     web_port, mc_port = configure_ports(
         default_web=existing_compose.get("web_port", 8000),
@@ -401,12 +489,12 @@ def main():
     )
 
     separator()
-    print(L("3/8  VERSIÓN DE JAVA", "3/8  JAVA VERSION"))
+    print(L("3/9  VERSIÓN DE JAVA", "3/9  JAVA VERSION"))
     separator()
     java_version = configure_java(default=existing_compose.get("java_version", "21"))
 
     separator()
-    print(L("4/8  ALMACENAMIENTO DE SERVIDORES", "4/8  SERVER STORAGE"))
+    print(L("4/9  ALMACENAMIENTO DE SERVIDORES", "4/9  SERVER STORAGE"))
     separator()
     servers_path, is_host_path = configure_servers_path(
         default_path=existing_compose.get("servers_path", "servers"),
@@ -414,17 +502,17 @@ def main():
     )
 
     separator()
-    print(L("5/8  DOMINIO PÚBLICO (opcional)", "5/8  PUBLIC DOMAIN (optional)"))
+    print(L("5/9  DOMINIO PÚBLICO (opcional)", "5/9  PUBLIC DOMAIN (optional)"))
     separator()
     mc_domain = configure_domain(default=existing_env.get("MC_DOMAIN", ""))
 
     separator()
-    print(L("6/8  CURSEFORGE (opcional)", "6/8  CURSEFORGE (optional)"))
+    print(L("6/9  CURSEFORGE (opcional)", "6/9  CURSEFORGE (optional)"))
     separator()
     curseforge_key = configure_curseforge(default=existing_env.get("CURSEFORGE_API_KEY", ""))
 
     separator()
-    print(L("7/8  AUTO-ACTUALIZACIÓN (opcional)", "7/8  AUTO-UPDATE (optional)"))
+    print(L("7/9  AUTO-ACTUALIZACIÓN (opcional)", "7/9  AUTO-UPDATE (optional)"))
     separator()
     auto_update_enabled, auto_update_interval = configure_auto_update(
         default_enabled=existing_env.get("AUTO_UPDATE_ENABLED", "false").strip().lower() == "true",
@@ -432,12 +520,17 @@ def main():
     )
 
     separator()
-    print(L("8/8  AVISOS POR TELEGRAM (opcional)", "8/8  TELEGRAM NOTIFICATIONS (optional)"))
+    print(L("8/9  AVISOS POR TELEGRAM (opcional)", "8/9  TELEGRAM NOTIFICATIONS (optional)"))
     separator()
     telegram_token, telegram_chat = configure_telegram(
         default_token=existing_env.get("TELEGRAM_BOT_TOKEN", ""),
         default_chat=existing_env.get("TELEGRAM_CHAT_ID", ""),
     )
+
+    separator()
+    print(L("9/9  PANEL EN EL MÓVIL CON PHONEBOX (opcional)", "9/9  PHONE PANEL WITH PHONEBOX (optional)"))
+    separator()
+    phonebox = configure_phonebox(existing_env)
 
     # ── Resumen ────────────────────────────────────────────────────────────────
     configured = L("configurado", "set up")
@@ -463,6 +556,13 @@ def main():
     else:
         print(L("  Auto-update:     deshabilitado", "  Auto-update:     disabled"))
     print(f"  Telegram:        {configured if telegram_token else not_configured}")
+    if phonebox["PHONEBOX_URL"]:
+        print(L(f"  PhoneBox:        {phonebox['PHONEBOX_URL']}"
+                f"{', encender/parar activado' if phonebox['PHONEBOX_ACTION_KEY'] else ''}",
+                f"  PhoneBox:        {phonebox['PHONEBOX_URL']}"
+                f"{', start/stop on' if phonebox['PHONEBOX_ACTION_KEY'] else ''}"))
+    else:
+        print(f"  PhoneBox:        {not_configured}")
     separator()
 
     confirm = input(L("  ¿Aplicar esta configuración? [S/n]: ", "  Apply this configuration? [Y/n]: ")).strip().lower()
@@ -473,7 +573,7 @@ def main():
     # ── Escribir archivos ──────────────────────────────────────────────────────
     ENV_FILE.write_text(generate_env(
         username, password, existing_env.get("APP_PASSWORD_HASH", ""), mc_domain, curseforge_key,
-        auto_update_enabled, auto_update_interval, telegram_token, telegram_chat, LANG,
+        auto_update_enabled, auto_update_interval, telegram_token, telegram_chat, LANG, phonebox,
     ))
     # Lleva JWT_SECRET y el hash de la contraseña: solo lo lee el dueño.
     if os.name == "posix":

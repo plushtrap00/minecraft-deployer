@@ -27,7 +27,14 @@ móvil ──(atajo de PhoneBox)──▶ PC: deployer-phonebox.ps1 ──(red l
 
 ## Configurar
 
-### 1. En el servidor (`.env` del Deployer)
+### 1. En el Deployer
+
+Lo más fácil: en el panel, **Configuración → Móvil**. Escribe la dirección de PhoneBox, pulsa **Leer del PC** para
+rellenar la huella (y compárala con la que enseña PhoneBox), pega la clave de webhooks y, si quieres encender y parar
+desde el móvil, pulsa **Generar** y copia esa clave. **Enviar prueba** manda el estado una vez para comprobarlo todo.
+Los instaladores (`install.sh` y `setup.py`) también lo preguntan, y se puede dejar en blanco.
+
+Por debajo se guarda en el `.env`, así que también se puede poner a mano:
 
 ```ini
 PHONEBOX_URL=https://192.168.1.36:8766            # IP del PC y puerto de Wi-Fi & Tailscale de PhoneBox
@@ -38,11 +45,22 @@ PHONEBOX_ACTION_KEY=<clave nueva>                 # python3 -c "import secrets; 
 
 Se lee del `.env` en cada vuelta: los cambios se aplican al momento, sin reiniciar el panel.
 
+Si no puedes usar **Leer del PC**, la huella también se saca desde el servidor (vale con o sin los `:`):
+
+```sh
+openssl s_client -connect 192.168.1.36:8766 </dev/null 2>/dev/null | openssl x509 -noout -fingerprint -sha256
+```
+
+Hazlo con el PC y el servidor en tu red de casa, no en una ajena: esa huella es lo que impide que otro equipo se haga
+pasar por PhoneBox.
+
 ### 2. En el PC con Windows
 
 1. Copia `deployer-phonebox.ps1` a `%APPDATA%\PhoneBox\`.
 2. Guarda la misma `PHONEBOX_ACTION_KEY` en `%APPDATA%\PhoneBox\deployer-phonebox.key` (una línea, nada más).
-3. Si el Deployer no está en `http://192.168.1.100:8000`, cambia `$Deployer` al principio del script.
+3. Guarda la dirección del Deployer en tu red local en `%APPDATA%\PhoneBox\deployer-phonebox.url`, p. ej.
+   `http://192.168.1.50:8000` (la IP del servidor y el puerto del panel; no la dirección del túnel de Cloudflare,
+   que se rechaza).
 4. En PhoneBox › Ajustes › Atajos, crea dos atajos:
 
 | Id | Programa | Argumentos | Número |

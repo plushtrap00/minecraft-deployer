@@ -38,12 +38,16 @@ router = APIRouter(prefix="/api/phonebox", tags=["phonebox"])
 
 ACTIVITY_USER = "PhoneBox"
 MIN_SECONDS_BETWEEN_ACTIONS = 3
+# Una clave mala como mucho cada segundo: probar claves a ciegas desde la red
+# local no avanza. La buena pasa igual aunque justo antes llegara una mala.
+MIN_SECONDS_BETWEEN_WRONG_KEYS = 1
 _FORWARD_HEADERS = ("cf-connecting-ip", "cf-ray", "x-forwarded-for", "x-real-ip", "forwarded")
 # Tailscale da direcciones de 100.64.0.0/10, que Python no cuenta como privadas.
 _TAILSCALE_NET = ipaddress.ip_network("100.64.0.0/10")
 
 _rate_lock = threading.Lock()
 _last_action = 0.0
+_last_wrong_key = 0.0
 
 
 def from_local_network(request: Request) -> bool:
@@ -64,7 +68,7 @@ def from_local_network(request: Request) -> bool:
 
 def check_request(request: Request) -> None:
     """404 si está apagado; 403 si no viene de la red local o la clave no es la buena; 429 si van demasiado seguidas."""
-    global _last_action
+    global _last_action, _last_wrong_key
     expected = phonebox.load_settings()["action_key"]
     if not expected:
         raise HTTPException(status_code=404, detail="No encontrado")
@@ -72,6 +76,12 @@ def check_request(request: Request) -> None:
         raise HTTPException(status_code=403, detail="Solo desde la red local")
     given = request.headers.get("x-phonebox-key", "")
     if not secrets.compare_digest(given.encode("utf-8"), expected.encode("utf-8")):
+        with _rate_lock:
+            now = time.monotonic()
+            too_soon = now - _last_wrong_key < MIN_SECONDS_BETWEEN_WRONG_KEYS
+            _last_wrong_key = now
+        if too_soon:
+            raise HTTPException(status_code=429, detail="Espera unos segundos")
         raise HTTPException(status_code=403, detail="Clave incorrecta")
     with _rate_lock:
         now = time.monotonic()
@@ -88,8 +98,11 @@ def _record(request: Request, action: str, modpack: str | None) -> None:
 @router.post("/start")
 def phonebox_start(request: Request, index: int = Form(...)):
     check_request(request)
-    servers = get_modpacks()
-    if not 0 <= index < min(len(servers), phonebox.MAX_SERVERS):
+    # La posición se busca en la lista que tiene el móvil (la última que se le
+    # mandó), no en la de ahora: si desde entonces se ha instalado o borrado
+    # un servidor, la misma posición sería otro distinto del que se tocó.
+    servers = phonebox.sent_servers() or []
+    if not 0 <= index < len(servers) or servers[index] not in get_modpacks():
         phonebox.set_message("Ese servidor ya no está en la lista")
         raise HTTPException(status_code=404, detail="Ese servidor ya no está en la lista")
     modpack = servers[index]
@@ -104,7 +117,10 @@ def phonebox_start(request: Request, index: int = Form(...)):
         phonebox.set_message(f"{modpack}: faltan mods por instalar a mano ({', '.join(e.pending)[:150]})")
         return JSONResponse(status_code=409, content={"detail": "Faltan mods por instalar a mano", "pending_mods": e.pending})
     except HTTPException as e:
-        phonebox.set_message(str(e.detail))
+        # «Ya hay un servidor en marcha» se ve tal cual; lo demás (p. ej. sin
+        # script de arranque) lleva rutas del disco, que no salen al móvil.
+        phonebox.set_message(str(e.detail) if e.status_code == 400
+                             else f"{modpack}: no se ha podido arrancar (mira el panel)")
         raise
     _record(request, "server.start", modpack)
     phonebox.set_message(f"Arrancando {modpack}…", "ok")

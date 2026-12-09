@@ -5,6 +5,7 @@
       <button type="button" class="mgmt-tab active" id="cfgtab-env"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg>Variables de entorno</button>
       <button type="button" class="mgmt-tab" id="cfgtab-constants"><svg class="icon" aria-hidden="true"><use href="#i-sliders-horizontal"/></svg>Constantes de la app</button>
       <button type="button" class="mgmt-tab" id="cfgtab-notify"><svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg>Avisos</button>
+      <button type="button" class="mgmt-tab" id="cfgtab-phonebox"><svg class="icon" aria-hidden="true"><use href="#i-smartphone"/></svg>Móvil</button>
     </div>
   </div>
 
@@ -140,6 +141,65 @@
       <div class="notify-actions">
         <button type="button" class="btn-secondary" id="notify-test-btn"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>Enviar prueba</button>
         <button type="button" class="add-user-btn" id="notify-save-btn">Guardar avisos</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Panel en el móvil con PhoneBox (phonebox_admin.js). Opcional; se guarda
+       en el .env y services/app/phonebox.py lo lee en cada vuelta. -->
+  <div class="cfg-tab-content" id="cfg-content-phonebox">
+    <div class="card">
+      <div class="info-box">Con <strong>PhoneBox</strong> (un móvil viejo como panel de escritorio junto a tu PC), el móvil enseña el servidor (estado, jugadores, TPS, RAM y la consola) y deja encenderlo o pararlo con dos toques. Es opcional y los cambios se aplican al momento, sin reiniciar. El widget y el atajo del PC están en la carpeta <code>extras/phonebox</code> del repositorio.</div>
+
+      <div class="notify-grid">
+        <section class="notify-channel">
+          <h3 class="notify-channel-title"><svg class="icon" aria-hidden="true"><use href="#i-smartphone"/></svg>Mandar el estado al móvil</h3>
+          <ol class="notify-steps">
+            <li>En PhoneBox, en <strong>Ajustes → Wi-Fi &amp; Tailscale</strong>, activa el acceso por la red y apunta la dirección del PC.</li>
+            <li>En <strong>Ajustes → Webhooks</strong>, copia la clave de webhooks.</li>
+          </ol>
+          <div class="prop-field">
+            <label class="prop-label" for="phonebox-url">Dirección de PhoneBox</label>
+            <input type="text" id="phonebox-url" class="w-full" placeholder="https://192.168.1.36:8766" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="prop-field">
+            <label class="prop-label" for="phonebox-fingerprint">Huella del certificado (SHA-256)</label>
+            <div class="input-flex mb-0">
+              <input type="text" id="phonebox-fingerprint" class="flex-1" placeholder="Se rellena al pulsar Leer del PC" autocomplete="off" spellcheck="false">
+              <button type="button" class="btn-secondary" id="phonebox-fingerprint-btn"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>Leer del PC</button>
+            </div>
+            <div class="field-hint" id="phonebox-fingerprint-hint">Compárala con la que enseña PhoneBox: es lo que impide que otro equipo se haga pasar por tu PC.</div>
+          </div>
+          <div class="prop-field">
+            <label class="prop-label" for="phonebox-token">Clave de webhooks</label>
+            <div class="pass-wrapper">
+              <input type="password" id="phonebox-token" class="w-full" autocomplete="new-password" spellcheck="false">
+              <button type="button" id="phonebox-token-vis" class="btn-pass-toggle" title="Mostrar u ocultar la clave" aria-label="Mostrar u ocultar la clave"><svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg></button>
+            </div>
+            <button type="button" class="btn-ghost btn-xs secret-clear" data-clear-secret="phonebox-token" data-field="token" hidden>Quitar</button>
+          </div>
+        </section>
+
+        <section class="notify-channel">
+          <h3 class="notify-channel-title"><svg class="icon" aria-hidden="true"><use href="#i-power"/></svg>Encender y parar desde el móvil</h3>
+          <p class="notify-channel-desc">El móvil le pide al PC que avise al panel con esta clave. Solo se acepta desde tu red local o Tailscale, nunca desde internet, y desde el móvil no se pueden mandar comandos.</p>
+          <div class="prop-field">
+            <label class="prop-label" for="phonebox-action-key">Clave para encender y parar</label>
+            <div class="input-flex mb-0">
+              <input type="password" id="phonebox-action-key" class="flex-1" autocomplete="new-password" spellcheck="false">
+              <button type="button" class="btn-secondary" id="phonebox-generate-btn"><svg class="icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Generar</button>
+            </div>
+            <div class="field-hint">Guárdala también en el PC, en <code>%APPDATA%\PhoneBox\deployer-phonebox.key</code>. Cópiala antes de guardar: luego ya no se vuelve a ver.</div>
+            <button type="button" class="btn-ghost btn-xs secret-clear" data-clear-secret="phonebox-action-key" data-field="action_key" hidden>Quitar</button>
+          </div>
+        </section>
+      </div>
+
+      <div class="mt-l" id="phonebox-status"></div>
+
+      <div class="notify-actions">
+        <button type="button" class="btn-secondary" id="phonebox-test-btn"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>Enviar prueba</button>
+        <button type="button" class="add-user-btn" id="phonebox-save-btn">Guardar</button>
       </div>
     </div>
   </div>

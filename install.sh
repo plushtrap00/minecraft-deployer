@@ -389,6 +389,88 @@ PYEOF2
         info "$(L "Avisos por Telegram deshabilitados (puedes activarlos luego en Configuración → Avisos)" "Telegram notifications disabled (you can turn them on later in Settings → Notifications)")"
     fi
 
+    sep "$(L "Panel en el móvil con PhoneBox (opcional)" "Phone panel with PhoneBox (optional)")"
+    echo "  $(L "Con PhoneBox (un móvil viejo como panel junto a tu PC), el móvil enseña el" "With PhoneBox (an old phone as a panel next to your PC), the phone shows the")"
+    echo "  $(L "servidor (jugadores, TPS, RAM, consola) y deja encenderlo o pararlo." "server (players, TPS, RAM, console) and lets you start or stop it.")"
+    echo "  $(L "En PhoneBox: Ajustes → Wi-Fi & Tailscale (dirección) y Ajustes → Webhooks (clave)." "In PhoneBox: Settings → Wi-Fi & Tailscale (address) and Settings → Webhooks (key).")"
+    echo "  $(L "Guía completa: extras/phonebox/README.md. También se puede configurar más" "Full guide: extras/phonebox/README.md. You can also set it up later in")"
+    echo "  $(L "tarde en Configuración → Móvil." "Settings → Phone.")"
+    echo ""
+    PHONEBOX_URL=""
+    PHONEBOX_FINGERPRINT=""
+    PHONEBOX_TOKEN=""
+    PHONEBOX_ACTION_KEY=""
+    prompt "  $(L "Dirección de PhoneBox (https://<ip-del-pc>:8766) [déjalo vacío para saltar]: " "PhoneBox address (https://<pc-ip>:8766) [leave empty to skip]: ")"
+    read -r PHONEBOX_URL
+    PHONEBOX_URL="${PHONEBOX_URL// /}"
+    PHONEBOX_URL="${PHONEBOX_URL%/}"
+    if [[ -n "$PHONEBOX_URL" && ! "$PHONEBOX_URL" =~ ^https://[^/]+$ ]]; then
+        warn "$(L "Tiene que ser https://<ip-del-pc>:8766; se deja sin configurar." "It has to be https://<pc-ip>:8766; leaving it unset.")"
+        PHONEBOX_URL=""
+    fi
+    if [[ -n "$PHONEBOX_URL" ]]; then
+        # La huella del certificado autofirmado que presenta el PC ahora mismo:
+        # se enseña para compararla con la de PhoneBox antes de fiarse de ella.
+        PHONEBOX_FINGERPRINT=$("$VENV_PYTHON" - "$PHONEBOX_URL" <<'PYEOF3'
+import hashlib, socket, ssl, sys, urllib.parse
+try:
+    url = urllib.parse.urlparse(sys.argv[1])
+    context = ssl.create_default_context()
+    context.check_hostname = False
+    context.verify_mode = ssl.CERT_NONE
+    with socket.create_connection((url.hostname, url.port or 443), timeout=5) as raw:
+        with context.wrap_socket(raw, server_hostname=url.hostname) as tls:
+            print(hashlib.sha256(tls.getpeercert(binary_form=True)).hexdigest())
+except Exception:
+    pass
+PYEOF3
+)
+        if [[ -n "$PHONEBOX_FINGERPRINT" ]]; then
+            echo "  $(L "Huella del certificado que presenta el PC:" "Certificate fingerprint the PC presents:")"
+            echo "    ${PHONEBOX_FINGERPRINT}"
+            prompt "  $(L "¿Coincide con la que enseña PhoneBox? [S/n]: " "Does it match the one PhoneBox shows? [Y/n]: ")"
+            read -r PB_MATCH
+            if [[ -n "$PB_MATCH" ]] && ! is_yes "$PB_MATCH"; then
+                PHONEBOX_FINGERPRINT=""
+            fi
+        else
+            warn "$(L "No se pudo conectar con PhoneBox en esa dirección (¿PC encendido y PhoneBox abierto?)." "Could not connect to PhoneBox at that address (is the PC on and PhoneBox open?).")"
+        fi
+        if [[ -z "$PHONEBOX_FINGERPRINT" ]]; then
+            prompt "  $(L "Huella SHA-256 a mano [déjalo vacío para configurarlo luego]: " "SHA-256 fingerprint by hand [leave empty to set it up later]: ")"
+            read -r PHONEBOX_FINGERPRINT
+            PHONEBOX_FINGERPRINT=$(printf '%s' "${PHONEBOX_FINGERPRINT#*=}" | tr -d ': ' | tr 'A-F' 'a-f')
+            if [[ -n "$PHONEBOX_FINGERPRINT" && ! "$PHONEBOX_FINGERPRINT" =~ ^[0-9a-f]{64}$ ]]; then
+                warn "$(L "Esa huella no tiene 64 caracteres hexadecimales." "That fingerprint isn't 64 hexadecimal characters.")"
+                PHONEBOX_FINGERPRINT=""
+            fi
+        fi
+        if [[ -n "$PHONEBOX_FINGERPRINT" ]]; then
+            prompt "  $(L "Clave de webhooks de PhoneBox: " "PhoneBox webhook key: ")"
+            read -r PHONEBOX_TOKEN
+            PHONEBOX_TOKEN="${PHONEBOX_TOKEN// /}"
+        fi
+        if [[ -n "$PHONEBOX_FINGERPRINT" && -n "$PHONEBOX_TOKEN" ]]; then
+            ok "$(L "PhoneBox configurado: el panel mandará el estado al móvil" "PhoneBox set up: the panel will send its status to the phone")"
+            prompt "  $(L "¿Encender y parar el servidor desde el móvil? [S/n]: " "Start and stop the server from the phone? [Y/n]: ")"
+            read -r PB_ACTIONS
+            if [[ -z "$PB_ACTIONS" ]] || is_yes "$PB_ACTIONS"; then
+                PHONEBOX_ACTION_KEY=$("$VENV_PYTHON" -c "import secrets; print(secrets.token_urlsafe(24))")
+                echo "  $(L "Clave para encender y parar (guárdala en el PC, en" "Key to start and stop (save it on the PC, in")"
+                echo "  %APPDATA%\\PhoneBox\\deployer-phonebox.key):"
+                echo "    ${PHONEBOX_ACTION_KEY}"
+                echo "  $(L "Si la pierdes, genera otra en Configuración → Móvil." "If you lose it, generate another one in Settings → Phone.")"
+            fi
+        else
+            PHONEBOX_URL=""
+            PHONEBOX_FINGERPRINT=""
+            PHONEBOX_TOKEN=""
+            info "$(L "PhoneBox sin configurar (puedes hacerlo luego en Configuración → Móvil)" "PhoneBox not set up (you can do it later in Settings → Phone)")"
+        fi
+    else
+        info "$(L "Panel en el móvil deshabilitado (puedes activarlo luego en Configuración → Móvil)" "Phone panel disabled (you can turn it on later in Settings → Phone)")"
+    fi
+
     sep "$(L "Versión de Java" "Java version")"
     echo "    21 → Minecraft $(L "1.20.5 o superior  (NeoForge, Fabric moderno)" "1.20.5 or newer  (NeoForge, modern Fabric)")"
     echo "    17 → Minecraft 1.17 – 1.20.4"
@@ -423,6 +505,10 @@ AUTO_UPDATE_ENABLED=${AUTO_UPDATE_ENABLED}
 AUTO_UPDATE_INTERVAL_SECONDS=${AUTO_UPDATE_INTERVAL_SECONDS}
 TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
 TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID}
+PHONEBOX_URL=${PHONEBOX_URL}
+PHONEBOX_FINGERPRINT=${PHONEBOX_FINGERPRINT}
+PHONEBOX_TOKEN=${PHONEBOX_TOKEN}
+PHONEBOX_ACTION_KEY=${PHONEBOX_ACTION_KEY}
 APP_LANGUAGE=${UI_LANG}
 EOF
     # Lleva JWT_SECRET y el hash de la contraseña: solo lo lee el dueño.

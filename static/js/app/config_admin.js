@@ -5,7 +5,7 @@ var CFG_ENV_TEXT_KEYS = [
 ];
 
 // -- Sub-pestañas: Variables de entorno / Constantes de la app --------------
-['env', 'constants', 'notify'].forEach(function(name) {
+['env', 'constants', 'notify', 'phonebox'].forEach(function(name) {
   document.getElementById('cfgtab-' + name).addEventListener('click', function() {
     activateCfgTab(name);
   });
@@ -22,6 +22,9 @@ function activateCfgTab(name) {
   document.getElementById('cfg-content-' + name).classList.add('active');
   if (name === 'notify') {
     loadNotifications();
+  }
+  if (name === 'phonebox') {
+    loadPhoneBoxConfig();
   }
 }
 

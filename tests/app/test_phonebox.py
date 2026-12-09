@@ -2,6 +2,7 @@
 Panel PhoneBox (services/app/phonebox.py y routes/app/phonebox.py): qué se
 manda, a quién, y quién puede encender o parar sin sesión.
 """
+import asyncio
 import hashlib
 import http.server
 import json
@@ -59,6 +60,7 @@ class LocalNetworkTests(unittest.TestCase):
 class CheckRequestTests(unittest.TestCase):
     def setUp(self):
         phonebox_routes._last_action = 0.0
+        phonebox_routes._last_wrong_key = 0.0
         patcher = mock.patch.object(phonebox, "load_settings", return_value=settings())
         self.load = patcher.start()
         self.addCleanup(patcher.stop)
@@ -73,9 +75,17 @@ class CheckRequestTests(unittest.TestCase):
         self.assertEqual(self.status(fake_request()), 404)
 
     def test_wrong_or_missing_key(self):
+        for key in ("otra", None, ""):
+            phonebox_routes._last_wrong_key = 0.0
+            with self.subTest(key=key):
+                self.assertEqual(self.status(fake_request(key=key)), 403)
+
+    def test_wrong_keys_one_per_second_but_the_right_one_passes(self):
         self.assertEqual(self.status(fake_request(key="otra")), 403)
-        self.assertEqual(self.status(fake_request(key=None)), 403)
-        self.assertEqual(self.status(fake_request(key="")), 403)
+        self.assertEqual(self.status(fake_request(key="otra-mas")), 429)
+        phonebox_routes.check_request(fake_request())
+        phonebox_routes._last_wrong_key -= phonebox_routes.MIN_SECONDS_BETWEEN_WRONG_KEYS
+        self.assertEqual(self.status(fake_request(key="otra")), 403)
 
     def test_right_key_from_outside_is_refused(self):
         self.assertEqual(self.status(fake_request("8.8.8.8")), 403)
@@ -94,6 +104,7 @@ class StartTests(unittest.TestCase):
         self.patches = [
             mock.patch.object(phonebox, "load_settings", return_value=settings()),
             mock.patch.object(phonebox_routes, "get_modpacks", return_value=["atm10", "vanilla"]),
+            mock.patch.object(phonebox, "sent_servers", return_value=["atm10", "vanilla"]),
             mock.patch.object(phonebox_routes.activity, "record"),
             mock.patch.object(phonebox, "set_message"),
         ]
@@ -106,8 +117,8 @@ class StartTests(unittest.TestCase):
             response = phonebox_routes.phonebox_start(fake_request(), index=1)
         start.assert_called_once_with("vanilla")
         self.assertEqual(json.loads(response.body), {"success": True, "modpack": "vanilla"})
-        self.mocks[2].assert_called_once()
-        self.assertEqual(self.mocks[2].call_args.args[:2], ("server.start", "PhoneBox"))
+        self.mocks[3].assert_called_once()
+        self.assertEqual(self.mocks[3].call_args.args[:2], ("server.start", "PhoneBox"))
 
     def test_out_of_range(self):
         with mock.patch.object(phonebox_routes.server_control, "start_server") as start:
@@ -118,12 +129,45 @@ class StartTests(unittest.TestCase):
                 self.assertEqual(ctx.exception.status_code, 404)
         start.assert_not_called()
 
+    def test_position_in_the_list_the_phone_has(self):
+        # El móvil tiene [atm10, vanilla]; desde entonces se instaló «aaa», que
+        # va primero: la posición 1 sigue siendo vanilla, no atm10.
+        self.mocks[1].return_value = ["aaa", "atm10", "vanilla"]
+        with mock.patch.object(phonebox_routes.server_control, "start_server") as start:
+            phonebox_routes.phonebox_start(fake_request(), index=1)
+        start.assert_called_once_with("vanilla")
+
+    def test_server_deleted_since_the_list_was_sent(self):
+        self.mocks[1].return_value = ["atm10"]
+        with mock.patch.object(phonebox_routes.server_control, "start_server") as start, \
+             self.assertRaises(HTTPException) as ctx:
+            phonebox_routes.phonebox_start(fake_request(), index=1)
+        self.assertEqual(ctx.exception.status_code, 404)
+        start.assert_not_called()
+
+    def test_nothing_sent_to_the_phone_yet(self):
+        self.mocks[2].return_value = None
+        with mock.patch.object(phonebox_routes.server_control, "start_server") as start, \
+             self.assertRaises(HTTPException) as ctx:
+            phonebox_routes.phonebox_start(fake_request(), index=0)
+        self.assertEqual(ctx.exception.status_code, 404)
+        start.assert_not_called()
+
+    def test_no_disk_paths_in_the_message_for_the_phone(self):
+        error = HTTPException(status_code=404, detail="No se encontró script de arranque en /srv/mc/vanilla")
+        with mock.patch.object(phonebox_routes.server_control, "start_server", side_effect=error), \
+             self.assertRaises(HTTPException):
+            phonebox_routes.phonebox_start(fake_request(), index=1)
+        message = self.mocks[4].call_args.args[0]
+        self.assertNotIn("/srv", message)
+        self.assertTrue(message.startswith("vanilla:"))
+
     def test_eula_is_never_accepted_from_here(self):
         with mock.patch.object(phonebox_routes.server_control, "start_server",
                                side_effect=phonebox_routes.server_control.EulaRequiredError()):
             response = phonebox_routes.phonebox_start(fake_request(), index=0)
         self.assertEqual(response.status_code, 409)
-        self.mocks[2].assert_not_called()
+        self.mocks[3].assert_not_called()
 
 
 class SnapshotTests(unittest.TestCase):
@@ -139,6 +183,7 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual(data["players"], [])
         self.assertEqual(data["servers"], ["a", "b"])
         self.assertIsNone(data["modpack"])
+        self.assertIn(data["lang"], ("es", "en"))
         # Lo que viaja no puede llevar rutas del disco.
         self.assertNotIn("/", json.dumps({k: v for k, v in data.items() if k != "console"}))
 
@@ -212,6 +257,80 @@ class PusherTests(unittest.TestCase):
             pusher.push(settings(url=self.url, fingerprint="b" * 64), {"state": "stopped"})
         time.sleep(0.1)
         self.assertEqual(self.received, [])
+
+    def test_fetch_fingerprint_reads_the_certificate(self):
+        self.assertEqual(phonebox.fetch_fingerprint(self.url), self.fingerprint)
+
+    def test_test_push_with_wrong_key_explains_it(self):
+        with mock.patch.object(phonebox, "get_modpacks", return_value=["a"]):
+            phonebox.test_push(settings(url=self.url, fingerprint=self.fingerprint))
+        self.assertEqual(json.loads(self.received[0][2])["servers"], ["a"])
+        self.assertEqual(phonebox.sent_servers(), ["a"])
+        with self.assertRaises(ValueError) as ctx:
+            phonebox.test_push(settings(url=self.url, fingerprint="b" * 64))
+        self.assertIn("huella", str(ctx.exception))
+
+
+class ConfigTests(unittest.TestCase):
+    """Configuración → Móvil (routes/app/config_admin.py): secretos de solo escritura y validación."""
+
+    def setUp(self):
+        from routes.app import config_admin
+        self.admin = config_admin
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.env = Path(tmp.name) / ".env"
+        self.env.write_text(f"APP_USERNAME=admin\nPHONEBOX_TOKEN=webhook-secreto\nPHONEBOX_ACTION_KEY={KEY}\n",
+                            encoding="utf-8")
+        for target, attr, value in ((config_admin, "_ENV_PATH", self.env), (phonebox, "_ENV_PATH", self.env),
+                                    (config_admin, "_require_admin", lambda _request: None)):
+            patcher = mock.patch.object(target, attr, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        patcher = mock.patch.dict("os.environ", {key: "" for key in phonebox.ENV_KEYS})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def save(self, **fields):
+        body = self.admin.PhoneBoxBody(**fields)
+        return asyncio.run(self.admin.save_phonebox(mock.Mock(), body))
+
+    def stored(self) -> dict:
+        from dotenv import dotenv_values
+        return dotenv_values(self.env)
+
+    def test_get_never_returns_the_keys(self):
+        data = json.loads(self.admin.get_phonebox(mock.Mock()).body)
+        self.assertNotIn("webhook-secreto", json.dumps(data))
+        self.assertNotIn(KEY, json.dumps(data))
+        self.assertEqual(data["secrets_set"], {"token": True, "action_key": True})
+        self.assertFalse(data["sending"])
+
+    def test_save_keeps_empty_secrets_and_normalizes_the_fingerprint(self):
+        fingerprint = ":".join(["AB"] * 32)
+        self.save(url="https://192.168.1.36:8766/", fingerprint=f"SHA256 Fingerprint={fingerprint}")
+        stored = self.stored()
+        self.assertEqual(stored["PHONEBOX_URL"], "https://192.168.1.36:8766")
+        self.assertEqual(stored["PHONEBOX_FINGERPRINT"], "ab" * 32)
+        self.assertEqual(stored["PHONEBOX_TOKEN"], "webhook-secreto")
+        self.assertEqual(stored["PHONEBOX_ACTION_KEY"], KEY)
+        self.assertEqual(stored["APP_USERNAME"], "admin")
+
+    def test_clear_removes_a_secret(self):
+        self.save(clear=["action_key"])
+        self.assertEqual(self.stored()["PHONEBOX_ACTION_KEY"], "")
+        self.assertEqual(self.stored()["PHONEBOX_TOKEN"], "webhook-secreto")
+
+    def test_invalid_values_are_refused(self):
+        for fields in ({"url": "http://192.168.1.36:8766", "fingerprint": "ab" * 32},
+                       {"url": "https://192.168.1.36:8766", "fingerprint": "abc"},
+                       {"url": "https://192.168.1.36:8766"},
+                       {"action_key": "corta"},
+                       {"action_key": "con espacios dentro 1234567"}):
+            with self.subTest(fields=fields), self.assertRaises(HTTPException) as ctx:
+                self.save(**fields)
+            self.assertEqual(ctx.exception.status_code, 400)
+        self.assertNotIn("PHONEBOX_URL", self.stored())
 
 
 if __name__ == "__main__":

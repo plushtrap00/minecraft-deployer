@@ -8,8 +8,8 @@ frontend ofrece reiniciar la app en el momento, reusando el mecanismo ya
 existente de services/app/auto_update.py (mismo aviso de seguridad: no reinicia
 si hay un servidor de Minecraft corriendo o una operación en curso).
 
-Los secretos (JWT_SECRET, la API key de CurseForge, el token de Telegram y el
-webhook de Discord) son de solo escritura: los GET nunca los devuelven, solo
+Los secretos (JWT_SECRET, la API key de CurseForge, el token de Telegram, el
+webhook de Discord y las claves de PhoneBox) son de solo escritura: los GET nunca los devuelven, solo
 dicen si están puestos (`secrets_set`). Al guardar, un secreto vacío deja el
 que había; para borrarlo hay que pedirlo en `clear`.
 
@@ -23,8 +23,13 @@ Rutas:
 - POST /api/admin/notifications              → guardarlos (se aplican al momento, sin reiniciar)
 - POST /api/admin/notifications/test         → mensaje de prueba con lo escrito (aunque no esté guardado)
 - POST /api/admin/notifications/detect-chat  → averigua el chat ID con el token del bot
+- GET  /api/admin/phonebox              → panel en el móvil con PhoneBox (y cómo fue el último envío)
+- POST /api/admin/phonebox              → guardarlo (se aplica al momento, sin reiniciar)
+- POST /api/admin/phonebox/test         → mandar el estado una vez con lo escrito (aunque no esté guardado)
+- POST /api/admin/phonebox/fingerprint  → leer la huella del certificado que presenta PhoneBox
 """
 import asyncio
+import re
 from pathlib import Path
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
@@ -32,7 +37,7 @@ from pydantic import BaseModel
 from dotenv import dotenv_values, set_key
 
 import app_constants
-from services.app import auto_update, i18n, notify
+from services.app import auto_update, i18n, notify, phonebox
 from services.accounts import users
 from services.accounts.users import set_password
 from routes.accounts.auth import require_admin as _require_admin
@@ -298,3 +303,102 @@ async def detect_chat(request: Request, body: DetectChatBody):
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     return JSONResponse(chat)
+
+
+# ── Panel en el móvil con PhoneBox ────────────────────────────────────────────
+# Como los avisos: va en el .env y services/app/phonebox.py lo lee en cada
+# vuelta, así que se aplica al momento. La clave de webhooks de PhoneBox y la
+# clave para encender/parar son de solo escritura.
+_PHONEBOX_SECRET_FIELDS = ("token", "action_key")
+_PHONEBOX_ENV = {"url": "PHONEBOX_URL", "fingerprint": "PHONEBOX_FINGERPRINT",
+                 "token": "PHONEBOX_TOKEN", "action_key": "PHONEBOX_ACTION_KEY"}
+_ACTION_KEY_RE = re.compile(r"^[A-Za-z0-9_-]{16,128}$")
+
+
+@router.get("/phonebox")
+def get_phonebox(request: Request):
+    _require_admin(request)
+    settings = phonebox.load_settings()
+    return JSONResponse({
+        "url": settings["url"],
+        "fingerprint": settings["fingerprint"],
+        "secrets_set": {field: bool(settings[field]) for field in _PHONEBOX_SECRET_FIELDS},
+        "status": phonebox.status(),
+        "sending": phonebox.push_target(settings) is not None,
+    })
+
+
+class PhoneBoxBody(BaseModel):
+    url: str = ""
+    fingerprint: str = ""
+    token: str = ""
+    action_key: str = ""
+    # Secretos que hay que borrar (token / action_key); vacíos sin estar aquí se conservan.
+    clear: list = []
+
+
+def _clean_phonebox(body: PhoneBoxBody) -> dict:
+    stored = phonebox.load_settings()
+    values = {
+        "url": body.url.strip().rstrip("/"),
+        "fingerprint": phonebox.normalize_fingerprint(body.fingerprint),
+        "token": body.token.strip(),
+        "action_key": body.action_key.strip(),
+    }
+    for field in _PHONEBOX_SECRET_FIELDS:
+        if not values[field] and field not in body.clear:
+            values[field] = stored[field]
+    for value in values.values():
+        if any(ch in value for ch in "\r\n\x00 "):
+            raise HTTPException(status_code=400, detail="Los datos de PhoneBox no pueden llevar espacios ni saltos de línea")
+    if values["url"] and phonebox.parse_url(values["url"]) is None:
+        raise HTTPException(status_code=400, detail="La dirección de PhoneBox tiene que ser como https://192.168.1.36:8766")
+    if values["fingerprint"] and not phonebox.valid_fingerprint(values["fingerprint"]):
+        raise HTTPException(status_code=400, detail="La huella tiene que ser la SHA-256 del certificado (64 caracteres hexadecimales)")
+    push_fields = [values["url"], values["fingerprint"], values["token"]]
+    # Una clave de webhooks guardada sin dirección no molesta: se pide todo
+    # en cuanto se pone la dirección o la huella.
+    if (values["url"] or values["fingerprint"]) and not all(push_fields):
+        raise HTTPException(status_code=400, detail="Para mandar el estado al móvil hacen falta la dirección, la huella y la clave de webhooks")
+    if values["action_key"] and not _ACTION_KEY_RE.match(values["action_key"]):
+        raise HTTPException(status_code=400, detail="La clave para encender y parar tiene que tener al menos 16 letras, números, - o _")
+    return values
+
+
+@router.post("/phonebox")
+async def save_phonebox(request: Request, body: PhoneBoxBody):
+    _require_admin(request)
+    values = _clean_phonebox(body)
+    try:
+        for field, key in _PHONEBOX_ENV.items():
+            await asyncio.to_thread(set_key, str(_ENV_PATH), key, values[field], quote_mode="never")
+    except OSError as e:
+        print(f"[config-admin] No se pudo escribir {_ENV_PATH}: {e}", flush=True)
+        raise HTTPException(status_code=500, detail="No se pudo guardar en .env: el archivo no se puede escribir")
+    phonebox.wake()
+    return JSONResponse({"success": True})
+
+
+@router.post("/phonebox/test")
+async def test_phonebox(request: Request, body: PhoneBoxBody):
+    _require_admin(request)
+    values = _clean_phonebox(body)
+    try:
+        await asyncio.to_thread(phonebox.test_push, values)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return JSONResponse({"success": True})
+
+
+class PhoneBoxUrlBody(BaseModel):
+    url: str = ""
+
+
+@router.post("/phonebox/fingerprint")
+async def phonebox_fingerprint(request: Request, body: PhoneBoxUrlBody):
+    _require_admin(request)
+    try:
+        fingerprint = await asyncio.to_thread(phonebox.fetch_fingerprint, body.url.strip().rstrip("/"))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return JSONResponse({"fingerprint": fingerprint})

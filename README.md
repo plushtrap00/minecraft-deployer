@@ -169,7 +169,7 @@ El instalador (`install.sh` / `setup.py`) también lo pregunta, y se puede dejar
 
 ### Panel en el móvil con PhoneBox
 
-Opcional. Con [PhoneBox](https://github.com/ersinkoc/phonebox) (un móvil como panel de escritorio), una página muestra el servidor en marcha (modpack, TPS, RAM, jugadores y la consola en directo) o, si está parado, la lista de servidores para arrancar uno con dos toques, y otro botón para pararlo. Desde el móvil no se pueden mandar comandos. Encender y parar solo funcionan desde la red local o Tailscale, nunca a través del túnel de Cloudflare, y con una clave propia (`PHONEBOX_ACTION_KEY`). Cómo configurarlo, el widget y el atajo del PC: [extras/phonebox](extras/phonebox/README.md).
+Opcional. Con [PhoneBox](https://github.com/ersinkoc/phonebox) (un móvil como panel de escritorio), una página muestra el servidor en marcha (modpack, TPS, RAM, jugadores y la consola en directo) o, si está parado, la lista de servidores para arrancar uno con dos toques, y otro botón para pararlo. Desde el móvil no se pueden mandar comandos. Encender y parar solo funcionan desde la red local o Tailscale, nunca a través del túnel de Cloudflare, y con una clave propia. Se configura en **Configuración → Móvil** o al instalar (`install.sh` / `setup.py`). El widget, el atajo del PC y la guía completa: [extras/phonebox](extras/phonebox/README.md).
 
 ## Versiones
 

@@ -28,6 +28,7 @@ import http.client
 import json
 import os
 import re
+import socket
 import ssl
 import threading
 import time
@@ -69,6 +70,16 @@ _wake = threading.Event()
 _message_lock = threading.Lock()
 _message: dict | None = None
 
+# La lista de servidores que tiene el móvil: la última que llegó a PhoneBox.
+# El móvil arranca por posición en ESA lista, no en la de ahora, que puede
+# haber cambiado (servidor instalado o borrado) y apuntar a otro.
+_sent_lock = threading.Lock()
+_sent_servers: list[str] | None = None
+
+# Cómo fue el último envío, para Configuración → Móvil: {"ok", "at", "error"}.
+_status_lock = threading.Lock()
+_status: dict = {"ok": None, "at": None, "error": None}
+
 
 def load_settings() -> dict:
     """Configuración actual (del .env; si no está, de las variables de entorno)."""
@@ -82,24 +93,41 @@ def load_settings() -> dict:
 
     return {
         "url": get("PHONEBOX_URL"),
-        "fingerprint": get("PHONEBOX_FINGERPRINT").replace(":", "").lower(),
+        "fingerprint": normalize_fingerprint(get("PHONEBOX_FINGERPRINT")),
         "token": get("PHONEBOX_TOKEN"),
         "action_key": get("PHONEBOX_ACTION_KEY"),
     }
 
 
-def push_target(settings: dict) -> tuple[str, int] | None:
-    """(host, puerto) si la configuración para mandar está completa y bien formada."""
-    if not settings.get("token") or not _FINGERPRINT_RE.match(settings.get("fingerprint", "")):
-        return None
-    parsed = urllib.parse.urlparse(settings.get("url", ""))
-    if parsed.scheme != "https" or not parsed.hostname:
+def parse_url(url: str) -> tuple[str, int] | None:
+    """(host, puerto) de una dirección https://host[:puerto] de PhoneBox, o None si no lo es."""
+    parsed = urllib.parse.urlparse(url or "")
+    if parsed.scheme != "https" or not parsed.hostname or parsed.path not in ("", "/"):
         return None
     try:
         port = parsed.port or 443
     except ValueError:
         return None
     return parsed.hostname, port
+
+
+def normalize_fingerprint(text: str) -> str:
+    """La huella como la da PhoneBox u openssl (con «:», mayúsculas o «SHA256 Fingerprint=») a 64 hex."""
+    text = (text or "").strip()
+    if "=" in text:
+        text = text.split("=", 1)[1]
+    return text.replace(":", "").replace(" ", "").lower()
+
+
+def valid_fingerprint(fingerprint: str) -> bool:
+    return bool(_FINGERPRINT_RE.match(fingerprint or ""))
+
+
+def push_target(settings: dict) -> tuple[str, int] | None:
+    """(host, puerto) si la configuración para mandar está completa y bien formada."""
+    if not settings.get("token") or not valid_fingerprint(settings.get("fingerprint", "")):
+        return None
+    return parse_url(settings.get("url", ""))
 
 
 def set_message(text: str, level: str = "warn") -> None:
@@ -109,6 +137,18 @@ def set_message(text: str, level: str = "warn") -> None:
     with _message_lock:
         _message = {"text": text[:300], "level": level, "at": int(time.time())}
     _wake.set()
+
+
+def sent_servers() -> list[str] | None:
+    """La lista de servidores que ve el móvil (None si aún no se le ha mandado ninguna)."""
+    with _sent_lock:
+        return None if _sent_servers is None else list(_sent_servers)
+
+
+def _set_sent_servers(servers: list[str] | None) -> None:
+    global _sent_servers
+    with _sent_lock:
+        _sent_servers = None if servers is None else list(servers)
 
 
 def _current_message() -> dict | None:
@@ -148,6 +188,8 @@ def snapshot() -> dict:
         "ramMaxMb": mc_metrics.get("ram_max_mb") if state != "stopped" else None,
         "console": [clean_line(line) for line in lines],
         "servers": get_modpacks()[:MAX_SERVERS],
+        # Idioma de los textos del widget (el mismo que los avisos de abajo).
+        "lang": i18n.default_lang(),
     }
     message = _current_message()
     if message:
@@ -182,9 +224,9 @@ class Pusher:
         conn = http.client.HTTPSConnection(host, port, context=context, timeout=_TIMEOUT)
         conn.connect()
         der = conn.sock.getpeercert(binary_form=True)
-        if hashlib.sha256(der).hexdigest() != fingerprint:
+        if not der or hashlib.sha256(der).hexdigest() != fingerprint:
             conn.close()
-            raise FingerprintMismatch("la huella del certificado de PhoneBox no coincide: no se ha mandado nada")
+            raise FingerprintMismatch("La huella del certificado de PhoneBox no coincide: no se ha mandado nada")
         return conn
 
     def push(self, settings: dict, data: dict) -> None:
@@ -207,8 +249,10 @@ class Pusher:
                 })
                 response = self._conn.getresponse()
                 response.read()
+                if response.status in (401, 403):
+                    raise PermissionError("PhoneBox no acepta la clave de webhooks")
                 if response.status >= 400:
-                    raise PermissionError(f"PhoneBox respondió {response.status}")
+                    raise PermissionError(f"PhoneBox ha respondido con un error ({response.status})")
                 return
             except PermissionError:
                 self.close()
@@ -218,6 +262,67 @@ class Pusher:
                 self.close()
                 if attempt == 2:
                     raise
+
+
+def describe_error(error: Exception, settings: dict) -> str:
+    """Un fallo al mandar, contado para quien lo lee en Configuración o en el log."""
+    if isinstance(error, (FingerprintMismatch, PermissionError, ValueError)):
+        return str(error)
+    target = parse_url(settings.get("url", ""))
+    where = f"{target[0]}:{target[1]}" if target else settings.get("url", "")
+    if isinstance(error, (TimeoutError, ConnectionError, ssl.SSLError, OSError)):
+        return f"No se puede conectar con PhoneBox en {where} (¿el PC está encendido y PhoneBox abierto?)"
+    return str(error) or type(error).__name__
+
+
+def _set_status(ok: bool | None, error: str | None = None) -> None:
+    with _status_lock:
+        _status.update(ok=ok, at=int(time.time()) if ok is not None else None, error=error)
+
+
+def status() -> dict:
+    """Cómo fue el último envío a PhoneBox (ok: None si no está configurado o aún no se ha intentado)."""
+    with _status_lock:
+        return dict(_status)
+
+
+def test_push(settings: dict) -> None:
+    """Manda el estado una vez con esta configuración (aunque no esté guardada). ValueError si falla."""
+    if push_target(settings) is None:
+        raise ValueError("Faltan la dirección, la huella o la clave de webhooks de PhoneBox")
+    pusher = Pusher()
+    try:
+        data = snapshot()
+        pusher.push(settings, data)
+    except Exception as e:  # noqa: BLE001
+        raise ValueError(describe_error(e, settings)) from e
+    finally:
+        pusher.close()
+    _set_sent_servers(data["servers"])
+
+
+def fetch_fingerprint(url: str) -> str:
+    """La huella SHA-256 del certificado que presenta PhoneBox ahora mismo en esa dirección.
+
+    Solo para rellenar el campo: quien la configura la compara con la que
+    muestra PhoneBox (si alguien se hiciera pasar por el PC justo ahora, esta
+    sería la suya).
+    """
+    target = parse_url(url)
+    if target is None:
+        raise ValueError("La dirección de PhoneBox tiene que ser como https://192.168.1.36:8766")
+    context = ssl.create_default_context()
+    context.check_hostname = False
+    context.verify_mode = ssl.CERT_NONE
+    try:
+        with socket.create_connection(target, timeout=_TIMEOUT) as raw, \
+             context.wrap_socket(raw, server_hostname=target[0]) as tls:
+            der = tls.getpeercert(binary_form=True)
+    except Exception as e:  # noqa: BLE001
+        raise ValueError(describe_error(e, {"url": url})) from e
+    if not der:
+        raise ValueError("PhoneBox no ha mandado ningún certificado")
+    return hashlib.sha256(der).hexdigest()
 
 
 def _run() -> None:
@@ -230,6 +335,8 @@ def _run() -> None:
         if push_target(settings) is None:
             pusher.close()
             last_body = None
+            _set_sent_servers(None)
+            _set_status(None)
             _wake.wait(30)
             _wake.clear()
             continue
@@ -238,12 +345,15 @@ def _run() -> None:
             body = json.dumps(data, sort_keys=True, ensure_ascii=False)
             if body != last_body or time.time() - last_sent >= REFRESH_SECONDS:
                 pusher.push(settings, data)
+                _set_sent_servers(data["servers"])
+                _set_status(True)
                 last_body, last_sent = body, time.time()
             if last_error is not None:
                 print("📱 PhoneBox: conectado de nuevo")
                 last_error = None
         except Exception as e:  # noqa: BLE001 - un fallo de red nunca para el hilo
-            text = str(e) or type(e).__name__
+            text = describe_error(e, settings)
+            _set_status(False, text)
             if text != last_error:
                 print(f"📱 PhoneBox: no se ha podido mandar el estado ({text})")
                 last_error = text
