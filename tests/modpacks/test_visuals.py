@@ -3,6 +3,7 @@ services/modpacks/visuals.py: cabezas de jugador y logos de modpack. Todo sin re
 descarga se sustituye por una función falsa.
 """
 import os
+import struct
 import tempfile
 import time
 import unittest
@@ -101,6 +102,56 @@ class PackIconTest(unittest.TestCase):
 
     def test_only_http_urls_are_downloaded(self):
         self.assertIsNone(visuals._download_image("file:///etc/passwd"))
+
+
+def png(width, height):
+    """Cabecera PNG con IHDR: basta para png_size()."""
+    return b"\x89PNG\r\n\x1a\n" + struct.pack(">I", 13) + b"IHDR" + struct.pack(">II", width, height) + b"\x08\x06\x00\x00\x00"
+
+
+class ServerIconTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.server = Path(self.tmp.name)
+        self.icon = self.server / "server-icon.png"
+
+    def test_only_64x64_png_is_accepted(self):
+        visuals.check_server_icon(png(64, 64))
+        for bad in (png(128, 128), png(64, 32), JPG, b"", png(64, 64) + b"\x00" * (300 * 1024)):
+            with self.assertRaises(ValueError):
+                visuals.check_server_icon(bad)
+
+    def test_set_and_remove_without_original(self):
+        visuals.set_server_icon(self.server, png(64, 64))
+        self.assertEqual(self.icon.read_bytes(), png(64, 64))
+        self.assertTrue(visuals.has_custom_server_icon(self.server))
+        self.assertEqual(visuals.pack_icon_path(self.server), self.icon)
+        visuals.remove_server_icon(self.server)
+        self.assertFalse(self.icon.exists())
+        self.assertFalse(visuals.has_custom_server_icon(self.server))
+
+    def test_pack_icon_is_kept_and_restored(self):
+        original = png(64, 64) + b"original"
+        self.icon.write_bytes(original)
+        self.assertFalse(visuals.has_custom_server_icon(self.server))
+        visuals.set_server_icon(self.server, png(64, 64))
+        # Un segundo cambio no pisa la copia del que traía el modpack.
+        visuals.set_server_icon(self.server, png(64, 64) + b"otra")
+        visuals.remove_server_icon(self.server)
+        self.assertEqual(self.icon.read_bytes(), original)
+        self.assertFalse(visuals.has_custom_server_icon(self.server))
+
+    def test_invalid_icon_does_not_touch_the_current_one(self):
+        self.icon.write_bytes(PNG)
+        with self.assertRaises(ValueError):
+            visuals.set_server_icon(self.server, png(32, 32))
+        self.assertEqual(self.icon.read_bytes(), PNG)
+
+    def test_version_changes_with_the_file(self):
+        self.assertIsNone(visuals.pack_icon_version(self.server))
+        visuals.set_server_icon(self.server, png(64, 64))
+        self.assertEqual(visuals.pack_icon_version(self.server), self.icon.stat().st_mtime_ns)
 
 
 if __name__ == "__main__":

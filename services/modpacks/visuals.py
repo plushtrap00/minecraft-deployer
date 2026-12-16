@@ -11,7 +11,13 @@ todo es "lo mejor posible" y nunca lanza errores hacia fuera.
 - Logo del modpack: server-icon.png si el servidor tiene (es lo que ven los
   jugadores en su lista de servidores) o, si no, el logo de Modrinth o
   CurseForge que se descarga al instalar el modpack desde ahí.
+- Carátula propia: el panel deja subir un server-icon.png (PNG de 64×64, lo
+  único que Minecraft acepta; el navegador lo recorta y lo reduce antes de
+  subirlo). Si el modpack traía uno de serie, se guarda aparte la primera vez
+  para que «Quitar» lo devuelva en vez de dejar el servidor sin icono.
 """
+import os
+import struct
 import time
 import urllib.error
 import urllib.parse
@@ -32,6 +38,12 @@ _MAX_IMAGE_BYTES = 1024 * 1024
 
 PACK_ICON_DIR = ".mcdeployer"
 PACK_ICON_NAME = "icon"
+SERVER_ICON_NAME = "server-icon.png"
+SERVER_ICON_ORIGINAL = "server-icon.original.png"
+# Marca de que el server-icon.png lo puso alguien desde el panel.
+CUSTOM_ICON_MARK = "custom-icon"
+SERVER_ICON_SIZE = 64
+_MAX_SERVER_ICON_BYTES = 256 * 1024
 
 _failed_heads: dict[str, float] = {}
 
@@ -107,7 +119,7 @@ def player_head(name: str, uuid: str | None = None) -> bytes | None:
 
 # -- Logo del modpack -----------------------------------------------------------
 def pack_icon_path(server_dir: Path) -> Path | None:
-    server_icon = server_dir / "server-icon.png"
+    server_icon = server_dir / SERVER_ICON_NAME
     if server_icon.is_file():
         return server_icon
     folder = server_dir / PACK_ICON_DIR
@@ -134,3 +146,64 @@ def save_pack_icon(server_dir: Path, url: str | None) -> bool:
     except OSError:
         return False
     return True
+
+
+def pack_icon_version(server_dir: Path) -> int | None:
+    """Fecha del logo, para pedirlo con ?v=: al cambiarlo, la URL es otra y no sale el de la caché."""
+    icon = pack_icon_path(server_dir)
+    try:
+        return icon.stat().st_mtime_ns if icon else None
+    except OSError:
+        return None
+
+
+# -- Carátula propia (server-icon.png) ----------------------------------------
+def png_size(data: bytes) -> tuple[int, int] | None:
+    """(ancho, alto) de un PNG leyendo su cabecera IHDR, o None si no es un PNG."""
+    if len(data) < 24 or not data.startswith(b"\x89PNG\r\n\x1a\n") or data[12:16] != b"IHDR":
+        return None
+    return struct.unpack(">II", data[16:24])
+
+
+def check_server_icon(data: bytes) -> None:
+    """ValueError si no es lo que Minecraft acepta como server-icon.png."""
+    if len(data) > _MAX_SERVER_ICON_BYTES:
+        raise ValueError("La imagen pesa demasiado para ser el icono del servidor")
+    size = png_size(data)
+    if size is None:
+        raise ValueError("El icono del servidor tiene que ser una imagen PNG")
+    if size != (SERVER_ICON_SIZE, SERVER_ICON_SIZE):
+        raise ValueError("El icono del servidor tiene que medir 64×64 píxeles")
+
+
+def set_server_icon(server_dir: Path, data: bytes) -> None:
+    """Guarda la carátula como server-icon.png (comprobada antes con check_server_icon)."""
+    check_server_icon(data)
+    icon = server_dir / SERVER_ICON_NAME
+    folder = server_dir / PACK_ICON_DIR
+    original = folder / SERVER_ICON_ORIGINAL
+    folder.mkdir(exist_ok=True)
+    # El que traía el modpack se guarda una sola vez: los siguientes cambios
+    # ya son del usuario y no hace falta conservarlos.
+    if icon.is_file() and not original.exists() and not (folder / CUSTOM_ICON_MARK).exists():
+        os.replace(icon, original)
+    tmp = server_dir / (SERVER_ICON_NAME + ".tmp")
+    tmp.write_bytes(data)
+    os.replace(tmp, icon)
+    (folder / CUSTOM_ICON_MARK).touch()
+
+
+def has_custom_server_icon(server_dir: Path) -> bool:
+    return (server_dir / PACK_ICON_DIR / CUSTOM_ICON_MARK).exists() and (server_dir / SERVER_ICON_NAME).is_file()
+
+
+def remove_server_icon(server_dir: Path) -> None:
+    """Quita la carátula propia: vuelve el server-icon.png del modpack si lo había, o el logo de la tienda."""
+    icon = server_dir / SERVER_ICON_NAME
+    folder = server_dir / PACK_ICON_DIR
+    original = folder / SERVER_ICON_ORIGINAL
+    if original.is_file():
+        os.replace(original, icon)
+    else:
+        icon.unlink(missing_ok=True)
+    (folder / CUSTOM_ICON_MARK).unlink(missing_ok=True)

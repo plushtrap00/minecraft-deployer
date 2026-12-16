@@ -55,7 +55,7 @@ function renderHeroIcon(name) {
     return;
   }
   var info = serverPackInfo[name] || { name: name };
-  var key = name + (info.has_icon ? '+icon' : '');
+  var key = name + (info.has_icon ? '+icon' + (info.icon_version || '') : '');
   if (holder.dataset.pack !== key) {
     holder.dataset.pack = key;
     holder.innerHTML = packIconHtml(info);
