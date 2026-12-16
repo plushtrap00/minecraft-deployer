@@ -6,6 +6,11 @@ documentación de la API. Cada commit sube la versión (2.A.B, cada cifra de 0
 a 9: después de 2.0.9 va 2.1.0) y se etiqueta con `git tag v<versión>`.
 
 Historial resumido:
+- 3.4.2 (2026-12-16): botón «Carátula» al gestionar un servidor: eliges
+  una imagen, el panel la recorta (o la encaja entera) a 64×64 y la guarda
+  como server-icon.png, así que cambia a la vez en el panel y en la lista de
+  servidores de Minecraft (allí se ve tras reiniciar el servidor). «Quitar
+  la mía» devuelve la que traía el modpack o el logo de la tienda.
 - 3.4.1 (2026-12-09): widget de PhoneBox nuevo: cada servidor en su ficha con
   su bloque de colores, barras de TPS y RAM, caras de los jugadores y consola
   con colores. Sus colores son los de un tema del panel y se eligen en
@@ -300,4 +305,4 @@ Historial resumido:
   otros usuarios.
 - 1.x: todo lo anterior (sin numerar).
 """
-APP_VERSION = "3.4.1"
+APP_VERSION = "3.4.2"

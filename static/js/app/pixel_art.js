@@ -111,11 +111,13 @@ function playerFaceSvg(name) {
 }
 
 // Logo del modpack (server-icon.png o el de la tienda) con el bloque generado
-// detrás: si la imagen no existe o falla, se queda el bloque.
+// detrás: si la imagen no existe o falla, se queda el bloque. ?v= lleva la
+// fecha del archivo: al cambiar la carátula la URL es otra y no sale la vieja.
 function packIconHtml(pack, cls) {
   var html = '<span class="pack-icon ' + (cls || '') + '" aria-hidden="true">' + packBlockSvg(pack.name);
   if (pack.has_icon) {
-    html += '<img src="/api/modpacks/' + encodeURIComponent(pack.name) + '/icon" alt="" loading="lazy" decoding="async" data-pixel-img>';
+    html += '<img src="/api/modpacks/' + encodeURIComponent(pack.name) + '/icon'
+      + (pack.icon_version ? '?v=' + encodeURIComponent(pack.icon_version) : '') + '" alt="" loading="lazy" decoding="async" data-pixel-img>';
   }
   return html + '</span>';
 }

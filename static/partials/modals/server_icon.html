@@ -1,0 +1,40 @@
+<!-- Carátula del modpack: server-icon.png (server_icon.js) -->
+<div class="modal-overlay" id="server-icon-modal" aria-labelledby="server-icon-title">
+  <div class="modal modal-dialog server-icon-dialog">
+    <div class="modal-header">
+      <span class="modal-icon"><svg class="icon" aria-hidden="true"><use href="#i-image"/></svg></span>
+      <span class="dialog-title" id="server-icon-title">Carátula del servidor</span>
+      <button type="button" class="modal-close" id="server-icon-close" aria-label="Cerrar"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="dialog-body">
+      <p class="clone-intro">Se ve en el panel y en la lista de servidores de Minecraft. Minecraft solo acepta un PNG de 64×64: el panel recorta y reduce la imagen por ti.</p>
+      <div class="server-icon-drop" id="server-icon-drop">
+        <canvas id="server-icon-canvas" class="server-icon-canvas" width="64" height="64" aria-label="Vista previa de la carátula" role="img"></canvas>
+        <div class="server-icon-preview-row" aria-hidden="true">
+          <span class="server-icon-mini"><canvas id="server-icon-mini" width="64" height="64"></canvas></span>
+          <span class="server-icon-mini-text">
+            <strong id="server-icon-name"></strong>
+            <span>Así sale en la lista de servidores</span>
+          </span>
+        </div>
+      </div>
+      <div class="server-icon-actions">
+        <label class="btn-secondary btn-sm server-icon-pick">
+          <svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg> Elegir imagen…
+          <input type="file" id="server-icon-file" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
+        </label>
+        <div class="segmented" role="group" aria-label="Cómo encajar la imagen" id="server-icon-fit">
+          <button type="button" class="segmented-btn active" data-fit="cover" aria-pressed="true">Recortar</button>
+          <button type="button" class="segmented-btn" data-fit="contain" aria-pressed="false">Entera</button>
+        </div>
+      </div>
+      <p class="field-hint" id="server-icon-hint">Minecraft la lee al arrancar: se verá en la lista de servidores la próxima vez que inicies el servidor.</p>
+    </div>
+    <div class="dialog-footer">
+      <button type="button" class="btn-danger" id="server-icon-remove" hidden><svg class="icon" aria-hidden="true"><use href="#i-rotate-ccw"/></svg> Quitar la mía</button>
+      <span class="flex-1"></span>
+      <button type="button" class="btn-secondary" id="server-icon-cancel">Cancelar</button>
+      <button type="button" class="btn-go" id="server-icon-save" disabled>Guardar</button>
+    </div>
+  </div>
+</div>

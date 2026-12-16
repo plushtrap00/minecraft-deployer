@@ -1053,3 +1053,80 @@
     width: 100%;
   }
 }
+
+/* -- Carátula del modpack (server_icon.js) -------------------------------------
+   El canvas es de 64×64 (lo que guarda Minecraft) y se enseña ampliado sin
+   suavizar, como en el juego. Debajo, una fila parecida a la de la lista de
+   servidores de Minecraft con el icono a su tamaño real. */
+.server-icon-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border: 2px dashed var(--border);
+  border-radius: var(--radius-tag);
+  transition: border-color .15s, background-color .15s;
+}
+
+.server-icon-drop.drag-over {
+  border-color: var(--accent);
+  background: rgba(var(--accent-rgb), .08);
+}
+
+.server-icon-canvas {
+  width: 128px;
+  height: 128px;
+  image-rendering: pixelated;
+  background: repeating-conic-gradient(rgba(var(--shadow-rgb), .12) 0 25%, transparent 0 50%) 0 0 / 16px 16px;
+  border: 2px solid rgba(var(--shadow-rgb), .35);
+  border-radius: var(--radius-tag);
+}
+
+.server-icon-preview-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 300px;
+  padding: 6px;
+  background: #000;
+  color: #fff;
+  border-radius: 2px;
+}
+
+.server-icon-mini canvas {
+  display: block;
+  width: 64px;
+  height: 64px;
+}
+
+.server-icon-mini-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: var(--fs-sm);
+}
+
+.server-icon-mini-text strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.server-icon-mini-text span {
+  color: #aaa;
+}
+
+.server-icon-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 14px 0 6px;
+}
+
+.server-icon-pick {
+  cursor: pointer;
+}

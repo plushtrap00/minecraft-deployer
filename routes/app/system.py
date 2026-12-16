@@ -8,6 +8,9 @@ Rutas:
 - GET  /api/disk-usage          → uso de disco
 - GET  /api/modpacks            → lista de modpacks con metadata
 - GET  /api/modpacks/{name}/size → tamaño en disco de un modpack (cacheado)
+- GET  /api/modpacks/{name}/icon → logo del modpack
+- POST /api/modpacks/{name}/icon → carátula propia (server-icon.png de 64×64)
+- DELETE /api/modpacks/{name}/icon → quita la carátula propia
 - GET  /api/system-stats        → estadísticas del sistema (snapshot único)
 - GET  /api/system-stats/stream → SSE: estadísticas del sistema cada ~3s
 - GET  /api/auto-update/status  → estado de la auto-actualización
@@ -21,7 +24,7 @@ import re
 import shutil
 import time
 from pathlib import Path
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, File, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, Response, StreamingResponse
 
 from config import DEFAULT_SERVERS_PATH, MC_DOMAIN
@@ -31,7 +34,10 @@ from services.modpacks.pending_mods import get_pending_mods
 from services.app import auto_update
 from services.app.frontend import render_index
 from services.app import i18n
-from services.modpacks.visuals import pack_icon_path, image_type
+from services.modpacks.visuals import (
+    pack_icon_path, pack_icon_version, image_type, check_server_icon, set_server_icon,
+    remove_server_icon, has_custom_server_icon,
+)
 from routes.deps import modpack_path
 from version import APP_VERSION
 from routes.accounts.auth import require_admin
@@ -162,6 +168,8 @@ def list_modpacks():
             "mods_count": _count_enabled_mods(path),
             "last_played": _last_played(path),
             "has_icon": pack_icon_path(path) is not None,
+            "icon_version": pack_icon_version(path),
+            "custom_icon": has_custom_server_icon(path),
         })
     return JSONResponse({"modpacks": result})
 
@@ -177,6 +185,42 @@ def modpack_icon(modpack: str):
     if not kind:
         raise HTTPException(status_code=404, detail="Este modpack no tiene logo")
     return Response(data, media_type=kind[0], headers={"Cache-Control": "private, max-age=3600"})
+
+
+def _icon_state(path: Path) -> dict:
+    return {
+        "has_icon": pack_icon_path(path) is not None,
+        "icon_version": pack_icon_version(path),
+        "custom_icon": has_custom_server_icon(path),
+    }
+
+
+@router.post("/api/modpacks/{modpack}/icon")
+async def upload_modpack_icon(modpack: str, file: UploadFile = File(...)):
+    """Carátula propia: el panel la manda ya recortada a 64×64 en PNG y se
+    guarda como server-icon.png, que es a la vez el logo del panel y el icono
+    de la lista de servidores de Minecraft (lo lee al arrancar)."""
+    path = modpack_path(modpack)
+    data = await file.read(512 * 1024)
+    try:
+        check_server_icon(data)
+        await asyncio.to_thread(set_server_icon, path, data)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except OSError:
+        raise HTTPException(status_code=500, detail="No se pudo guardar el icono del servidor")
+    return JSONResponse({"ok": True, **_icon_state(path)})
+
+
+@router.delete("/api/modpacks/{modpack}/icon")
+def delete_modpack_icon(modpack: str):
+    """Quita la carátula propia: vuelve la del modpack o la de la tienda."""
+    path = modpack_path(modpack)
+    try:
+        remove_server_icon(path)
+    except OSError:
+        raise HTTPException(status_code=500, detail="No se pudo quitar el icono del servidor")
+    return JSONResponse({"ok": True, **_icon_state(path)})
 
 def _count_enabled_mods(path: Path) -> int | None:
     mods_dir = path / "mods"
